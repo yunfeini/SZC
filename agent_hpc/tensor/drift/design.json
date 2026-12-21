@@ -1,0 +1,15 @@
+{
+  "tasks":[2,6,11],
+  "cards":[0,1,2,3],
+  "profiles":["fixed","dynamic"],
+  "phases":["before","middle","after"],
+  "order":"Rotate task order by card. Fixed first when card plus task position is even, otherwise dynamic first. Reconstruct each plan once per card and warm up once. In each phase separately measure calibration and then service on resident inputs.",
+  "load":"Middle of dynamic only. On a sibling CUDA stream use short bursts of 8 FP32 2048-square GEMMs with a 256 MiB buffer write and 1 ms pause. No other process is managed. Outside load is uncontrolled.",
+  "primary":["pai",60,5],
+  "main":"Start all policies with static8. After a miss remove this and shorter incremental window classes. Passive keeps the demotion. Active may pay to revalidate a disabled plan with matching benefit after cooldown. No knowledge of the current phase or test time. Compare automatic reopening after the same cooldown and an active sequential selector.",
+  "cooldown":8,
+  "phase_ticks":32,
+  "deadline":8,
+  "offsets":[0],
+  "limit":"No LLM. Evaluate only added eligibility of three plans and only their service stress. Repeat a measured three-phase sequence in replay. Use same calibration and independent service indices for all policies."
+}

@@ -1,0 +1,15 @@
+{
+  "inputs":"Frozen drift tables. Only incremental eligibility from tasks 2, 6 and 11 is at risk.",
+  "scenes":[["pai",60,5],["hpc",600,5]],
+  "primary":["pai",60,5,0,2],
+  "sensitivity":"Replay prior 80% allowance separately, and compare failure budgets 1 and 8 in PAI dynamic. Same eligibility at registration.",
+  "roles":["retry","limited","verified"],
+  "assignment":"(mix(uid + 83129) % 3 + split) % 3. Use splits 0,1,2 for each of the 13 application mappings. Each tenant receives each contract once.",
+  "budget":2,
+  "scope":"Trace-wide failures per limited tenant on the three incremental paths. Reserve capacity before matching, charge actual failures only. After exhaustion retain original options. Verified requires its tenant-specific calibration in the dispatch epoch, not a guarantee of success.",
+  "arms":["withdraw","always","direct","last","backoff","adaptive","step","retest"],
+  "factorial":"direct, last, backoff, adaptive cross protecting the final failure credit with exponential cooldown. All honor mandatory verification, remaining credits and two selected offers per round. Step is adaptive with sequential selection.",
+  "cooldown":"Eight subsequent epochs. With backoff double after consecutive negative outcomes on the same tenant and slot class to 64. Reset after a successful real execution, not after a positive precheck. Process at most one negative per tenant-class per tick.",
+  "decision":"An ordinary healthy incremental option is available without probing unless the contract or policy requires verification. Trigger paid calibration only for selected offers that increase joint cardinality. No private outcome or phase before selection. No cross-tenant re-use.",
+  "units":"Compare trace completions, failures, paid seconds and per-tenant effects separately. No composite objective or independence claims."
+}

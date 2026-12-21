@@ -1,0 +1,79 @@
+<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>多租户联合询问的规模效应 · SZC</title>
+<style>
+:root{--ink:#142d3d;--dim:#496478;--jade:#007360;--amber:#b14b12;--blue:#3665ad;--line:#d7e1e6}
+*{box-sizing:border-box}body{margin:0;background:#f4f7f8;color:var(--ink);font:15px/1.65 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1160px;margin:auto;padding:38px 24px 70px}small,.sub{color:var(--dim)}small{font-size:13px;letter-spacing:.04em}
+b{color:var(--jade)}h1{font-size:clamp(24px,3.4vw,37px);letter-spacing:-.03em;margin:6px 0}h2{font-size:19px;margin:0 0 5px}
+p{margin:6px 0 12px}header,.panel,.cols{margin-bottom:16px}.panel,article{background:white;border:1px solid var(--line);border-radius:13px;padding:20px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}.cols>*{min-width:0}.controls{display:flex;gap:15px;flex-wrap:wrap;align-items:center}
+select{font:inherit;background:white;color:var(--ink);border:1px solid #afc5cf;padding:7px 12px;border-radius:6px}
+#focus{font-size:17px;padding:12px 17px;background:#e3f3ef;border-left:3px solid var(--jade);margin:12px 0 0}
+svg{display:block;width:100%;font:13px system-ui;overflow:visible}svg text{fill:var(--dim)}.scroll{overflow:auto}
+table{border-collapse:collapse;text-align:right;font-size:14px;white-space:nowrap;width:100%}th,td{padding:9px 10px;border-bottom:1px solid #e4ecf0}
+th{font-weight:500;color:var(--dim);background:#f4f7f9}tbody tr:hover,.hl{background:#ecf7f4}.red{color:var(--amber)}.blue{color:var(--blue)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin:10px 0}a{color:var(--jade)}.tiny{font-size:13px}
+@media(max-width:820px){main{padding:18px 10px}.cols{grid-template-columns:1fr}.panel,article{padding:13px}}
+</style><main>
+<header><small>SZC　 /　多租户 HPC 函数服务　 /　规模实验</small>
+<h1>更多 Agent 同时提交，联合询问值多少？</h1>
+<p class="sub">各点 500 组队列，最多并行追问两个租户，准备期 8 秒。复用 13 个张量任务的实测记录，队列和并发由仿真生成。</p></header>
+<section class="panel"><div class="controls">
+<label>队列设置　<select id="mode"><option value="local">同比扩容 · 每个请求最多 7 个窗口</option><option value="wide">同比扩容 · 随机可用区间</option><option value="fixed">固定 7 个窗口</option><option value="split">仅拆分授权 · 固定 128 个请求</option></select></label>
+<label>初始路径　<select id="menu"><option value="5">五项</option><option value="2">两项</option></select></label>
+<label>聚焦　<select id="n"></select></label></div>
+<div id="focus"></div></section>
+<div class="cols">
+<article><h2>有互补组合的队列占多少？</h2><div class="legend"><b>● 至少一对互补</b><span class="red">● 全局必须联合</span><span class="blue">● 必须联合且选中</span></div>
+<div id="rates"></div><p class="sub tiny">互补指这两个指定询问各自都没有增益，合起来有增益。全局必须联合还要求所有其他单问均无效。</p></article>
+<article><h2>全局选组合能多交付多少？</h2><div class="legend"><b>● 联合搜索</b><span class="red">● 逐步贪心</span><span class="blue">● 局部排序</span></div>
+<div id="gain"></div><p class="sub tiny">纵轴为 500 组相对初始菜单新增的任务总数。曲线重合时，可在下表核对逐组胜负。</p></article></div>
+<section class="panel"><h2>把机会、命中和交付分开看</h2><p id="detail" class="sub"></p><div class="scroll"><table id="result"></table></div>
+<p class="sub tiny">“单问”只取逐步贪心的第一项。“独立”按各询问单独预测的交付增量排序。“胜 / 负”按联合搜索与逐步贪心逐组比较，其余为平局。“上限”使用事后可见的全部回复。</p>
+</section>
+<section class="panel"><h2>调度端选组合要花多久？</h2><p class="sub">两种策略都启用剪枝，时间单位为毫秒。计时含建图与选择，未含通信或试算。每对 Agent 有 9 种额度组合。</p>
+<div class="scroll"><table id="speed"></table></div><p id="cost" class="sub tiny"></p></section>
+<div class="cols"><article><small>固定案例　 /　局部窗口 · 五项 · 编号 29</small><h2>哪两条新边能让 218 变成 219？</h2>
+<p id="example"></p><div class="scroll"><table id="path"></table></div><p class="sub tiny">绿色为新获授权的分配。每行接替一个任务，最后一个任务使用空窗口。编号从 0 开始，按分配关系排列。</p></article>
+<article><small>条件抽样　 /　RTX 4090</small><h2>大模型能在两个建议之间做选择吗？</h2><p id="model"></p>
+<p>预先挑选联合方案预测增益更高的 24 组，每组颠倒选项顺序再测一次。模型只看到两个摘要。重复调用用于检验顺序影响，不能当成 48 组独立样本。</p>
+<p class="sub">实测只覆盖模型选择。任务交付按已测的计划耗时和显存重放，未运行 128 个并发大模型。</p>
+<a href="panel/decisions.csv">核对逐次输出</a>　<a href="witness.json">查看调换路径</a></article></div>
+<a href="../README.md">实验说明</a>　<a href="summary.csv">汇总表</a>　<a href="clock.csv">计入决策时间</a>　<a href="policies.csv">询问成本</a>　<a href="perfect.csv">完全信息对照</a>　<a href="seeds.csv">分种子统计</a></main>
+<script>
+const rows=__ROWS__,w=__WITNESS__,p=__PANEL__;
+const el=id=>document.getElementById(id),fmt=x=>x.toLocaleString('en-US'),pct=v=>(v/5).toFixed(1)+'%';
+const colors=['#007360','#b14b12','#3665ad'],ms=x=>x.toFixed(3);
+function plot(id,rs,fields,percent){
+ const mx=Math.max(1,...rs.flatMap(r=>fields.map(k=>r[k]))),x=i=>47+405*i/(rs.length-1),y=v=>184-158*v/mx;
+ let svg='<svg viewBox="0 0 480 222" role="img" aria-label="'+(percent?'队列占比':'新增交付')+'">';
+ for(let i=0;i<=4;i++){
+   let v=i*mx/4;
+   svg+='<path d="M45 '+y(v)+'H459" stroke="#e2e9ee"/><text x="39" text-anchor="end" y="'+(y(v)+4)+'">'+(percent?pct(v):Math.round(v))+'</text>';
+ }
+ rs.forEach((r,i)=>{svg+='<text x="'+x(i)+'" y="205" text-anchor="middle">'+r.n+'</text>';if(r.n==el('n').value)svg+='<path d="M'+x(i)+' 15V184" stroke="#7896a7" stroke-dasharray="3 4"/>'});
+ fields.forEach((k,j)=>{
+   svg+='<polyline points="'+rs.map((r,i)=>x(i)+','+y(r[k])).join(' ')+'" fill="none" stroke="'+colors[j]+'" stroke-width="'+(4-j)+'" '+(j==1?'stroke-dasharray="6 4"':'')+'/>';
+   rs.forEach((r,i)=>{svg+='<circle cx="'+x(i)+'" cy="'+y(r[k])+'" r="'+(5-j)+'" fill="'+colors[j]+'"><title>'+r.n+' Agent · '+(percent?pct(r[k]):r[k])+'</title></circle>'})
+ });el(id).innerHTML=svg+'</svg><center class="tiny sub">提交侧 Agent 数量（各档等距）</center>';
+}
+function table(id,headers,rs,values){
+ el(id).innerHTML='<thead><tr>'+headers.split('|').map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+rs.map(r=>'<tr class="'+(r.n==el('n').value||r.new?'hl':'')+'">'+values(r).map(k=>'<td>'+k+'</td>').join('')+'</tr>').join('')+'</tbody>';
+}
+function draw(){
+ const rs=rows.filter(r=>r.menu==el('menu').value&&r.mode==el('mode').value);
+ let x=rs.find(r=>r.n==el('n').value)||rs[rs.length-1];el('n').innerHTML=rs.map(r=>'<option>'+r.n+'</option>').join('');el('n').value=String(x.n);
+ const delta=x.joint_gain-x.greedy_gain;
+ el('focus').innerHTML='<b>'+x.n+' 个 Agent</b> 的 500 组中，'+x.any_pair+' 组存在互补组合，'+x.strict+' 组必须联合，调度端在其中选中 '+x.joint_strict_hit+' 组。相比逐步贪心，联合搜索'+(delta==0?'交付总数相同':(delta>0?'多':'少')+'交付 '+Math.abs(delta)+' 个任务')+'。';
+ plot('rates',rs,['any_pair','strict','joint_strict_hit'],true);plot('gain',rs,['joint_gain','greedy_gain','local_gain'],false);
+ el('detail').innerHTML='聚焦档位中，原菜单交付 '+fmt(x.base)+' 个任务。若已知所有回复，允许第二问能在 '+x.second_helps+' 组中超过最好的单问。';
+ table('result','Agent|有互补|必须联合|命中|单问|局部|独立|逐步|联合|胜 / 负|上限',rs,r=>[r.n,r.any_pair,r.strict,r.joint_strict_hit,r.one,r.local_gain,r.separate_gain,r.greedy_gain,'<b>'+r.joint_gain+'</b>',r.greedy_wins+' / '+r.greedy_losses,r.best2]);
+ table('speed','Agent|额度组合|原重匹配 / 组|剪枝后 / 组|贪心中位|联合中位|联合 P95',rs,r=>[r.n,fmt(r.raw_quota_pairs),r.avg_examined.toFixed(2),r.avg_bounded_tests.toFixed(2),ms(r.fast_greedy_median_ms),ms(r.bounded_median_ms),ms(r.bounded_p95_ms)]);
+ el('cost').innerHTML='聚焦档位中，联合搜索发出了 '+x.joint_asks+' 次询问，逐步贪心发出了 '+x.greedy_asks+' 次。剪枝依据增广路径的上限，两种实现选择的询问逐条一致。';
+}
+for(const k of ['n','menu','mode'])el(k).onchange=draw;
+draw();
+el('example').innerHTML='128 个 Agent 共 '+w.singles_checked+' 种单问，均无增益。联合询问 '+w.asked.map(a=>a.agent+' 号（'+a.quota+' MiB）').join(' 和 ')+' 后，以下调换使一个等待请求获得窗口。';
+table('path','请求|Agent|目标窗口|移出的请求',w.path,r=>[r.request,r.agent,r.slot,r.displaced??'空闲']);
+el('model').innerHTML='Qwen3.5 9B 在 '+p.requests+' 次调用中选择联合建议 '+p.choose_joint+' 次，中位耗时 '+Number(p.median_s).toFixed(2)+' 秒。计入推理后，重复回放共新增 '+p.delayed+' 个任务。直接用联合搜索新增 '+p.joint+' 个。';
+</script></html>

@@ -1,0 +1,24 @@
+*{box-sizing:border-box}body{color:#17334a;font:15px/1.68 "Noto Sans CJK SC",sans-serif;margin:0;background:#eaf0f2;font-variant-numeric:tabular-nums}
+main{margin:32px auto 80px;width:min(920px,96%)}section{padding:38px 52px;background:#fff;margin:22px 0;border-top:4px solid #16776d;scroll-margin-top:15px}
+nav{position:fixed;top:0;left:0;height:100%;overflow:auto;width:288px;padding:28px 22px;font-size:13px;background:#102e43;color:white}
+nav a{display:block;padding:7px 0;color:#daede9;border-bottom:1px solid #375466;text-decoration:none}nav a:hover{color:#7ef1c9}nav strong{font-size:20px}
+.eyebrow{border-bottom:1px solid #aebfc5;letter-spacing:.05em;color:#08675b;padding-bottom:9px;font-size:13px}
+.eyebrow span{float:right;color:#58707e}h1,h2,h3{color:#102e43;line-height:1.38}h1{font-size:40px;margin:28px 0 12px}h2{font-size:27px;margin:19px 0 12px;letter-spacing:-.02em}h3{font-size:18px;color:#08675b;margin:19px 0 7px}p{margin:9px 0}strong,b{font-weight:700}a,.local{color:#09685f;text-underline-offset:3px}
+ul,ol{padding-left:1.6em;margin:8px 0}li{padding-left:3px;margin:5px 0}li::marker{color:#0c7b70;font-weight:bold}
+blockquote{border-left:4px solid #cb8037;background:#faf3e8;padding:12px 16px;margin:15px 0;color:#58402a}blockquote p{margin:0}
+table{border-collapse:collapse;width:100%;font-size:.91em;line-height:1.55;margin:13px 0}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #d5e2e4;vertical-align:top}th{background:#153c51;color:white;font-weight:600}tr:nth-child(even) td{background:#f0f5f5}
+.p0 td:first-child,.p1 td:first-child,.p3 td:first-child,.p4 td:first-child,.p5 td:first-child,.p7 td:first-child,.p11 td:first-child,.p14 td:first-child,.p15 td:first-child,.p16 td:first-child{width:22%}
+.p12 td:first-child{width:26%}.p2 td:first-child,.p8 td:first-child{width:28%}
+.p0{border-top:8px solid #0e786c}.p0 h1+p{font-size:20px;color:#137367}.p0 blockquote{margin:22px 0;font-size:1.18em;padding:20px 24px;background:#143b51;color:white;border-left-color:#37bfa4}
+.p0 > p:last-child{color:#526a79;font-size:.95em}.p0 table{margin:22px 0}
+.arch{background:#f1f6f6;padding:12px 16px;margin:13px 0;font-size:.96em}.box{padding:7px 12px;border-left:4px solid #108276;background:white}.box b{display:inline-block;width:28%;color:#08675b}.box0,.box8{background:#163d52;color:white;border-color:#d39e57}.box0 b,.box8 b{color:white}.flow{color:#196963;font-weight:600;padding-left:12%;line-height:1.45}
+pre,code{font-family:"DejaVu Sans Mono","Noto Sans CJK SC",monospace;font-size:.9em;background:#edf3f4}pre{padding:12px 16px}
+@media screen and (min-width:1260px){body{padding-left:288px}}
+@media screen and (max-width:1259px){nav{position:static;width:100%;height:auto;max-height:180px;columns:2}nav a{break-inside:avoid}}
+@media screen and (max-width:720px){section{padding:20px 14px}body{font-size:14px}h1{font-size:28px}h2{font-size:21px}nav{columns:1}table{display:block;overflow-x:auto}th,td{padding:6px;min-width:74px}.box b{width:100%}}
+@page{size:A4;margin:16mm 17mm 18mm;@bottom-left{content:"SZC     /     AGENT  +  HPC                                      研究设计与证据评估";font:9pt "Noto Sans CJK SC";color:#567081}@bottom-right{content:counter(page) "   /   " counter(pages);font:9pt "Noto Sans CJK SC";color:#16776d}}
+@media print{
+body{background:white;font-size:10.9pt;line-height:1.65}main{margin:0;width:auto}section{margin:0;break-before:page;border-top-width:3px;padding:10px 0 0}section:first-child{break-before:auto}
+p{margin:8px 0}h2{font-size:19pt;margin:17px 0 12px}h3{font-size:12.3pt;margin:15px 0 6px}
+.eyebrow{font-size:9pt}th,td{padding:7px 8px}table{font-size:9.8pt;margin:12px 0}a{text-decoration:none;border-bottom:.5px solid #7ca7a3}tr,blockquote{break-inside:avoid}.p0 h1{font-size:31pt}.p0{padding-top:16px}.p0 table{font-size:10pt}.p0 td{padding:10px}.p0 h1+p{font-size:15pt}
+}

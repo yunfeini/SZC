@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SZC · 一次 HPC 函数协商</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f4f7;color:#132d43;font:15px/1.55 system-ui,"Noto Sans CJK SC","Microsoft YaHei",sans-serif}
+main{max-width:1190px;padding:26px 28px;margin:auto}header,.split,.line,.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1,h2,p{margin:0}h1{font-size:28px;letter-spacing:-.5px}h2{font-size:17px}small,footer,.minor{font-size:13px;color:#476176}
+.badge,code{font:600 12px ui-monospace,monospace;letter-spacing:.25px;color:#225077}
+.badge{border:1px solid #b9cbd9;border-radius:20px;padding:7px 13px;white-space:nowrap}
+.arch{display:grid;grid-template-columns:1fr 118px 1fr 107px 1fr;align-items:stretch;margin:18px 0}
+.role{padding:17px 20px;border-radius:10px;background:#174776;color:#fff}
+.role b{font-size:18px}.role p{font-size:14px;opacity:.92;margin-top:6px}.cluster{background:#09675f}.engine{background:#263b51}
+.link{display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;color:#3f566e}.link strong{font-size:24px;line-height:1;display:block}
+.layout{display:grid;grid-template-columns:315px minmax(0,1fr);gap:16px;align-items:start}
+.card{background:white;border:1px solid #dae2e9;border-radius:12px;padding:19px 20px}aside .card+ .card,.right .card + .card{margin-top:14px}
+button,select,input{font:inherit;accent-color:#09675f}select,button{cursor:pointer;background:white;color:#17354a;border:1px solid #c8d6e1;border-radius:7px;padding:6px 10px}
+button:hover{background:#eef6f6}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #e8ab35}
+#reset{font-size:13px;padding:4px 8px}input[type=range],select{display:block;width:100%;margin:7px 0}label{display:block;margin:17px 0 0;font-weight:550;font-size:14px}
+output{font-weight:700;color:#09675f}.meta{font-weight:400;font-size:13px;color:#476176;line-height:1.6;margin-top:5px}
+table{font-size:13px;width:100%;border-collapse:collapse;text-align:right;margin:10px 0}th,td{padding:6px 0;border-bottom:1px solid #e6ecf2}th:first-child,td:first-child{text-align:left}
+.outcome{font-size:19px;font-weight:700;color:#09675f}.warn{color:#9c511e}.score{font-size:24px;font-weight:700;white-space:nowrap}
+#why{font-size:14px;margin-top:5px}.bar{display:flex;color:white;height:32px;border-radius:6px;overflow:hidden;margin:13px 0 6px;font-size:13px;text-align:center;line-height:32px}
+.bar span{white-space:nowrap;background:#235f99}.bar .b{background:#0b796c}.bar .empty{background:#e4ebf2;color:#334d66}
+.step{display:grid;grid-template-columns:54px 195px 1fr;gap:9px;padding:10px 0;border-bottom:1px solid #e7edf2;align-items:start;font-size:14px}.step:last-child{border-bottom:0;padding-bottom:0}
+.time{font:600 13px/1.7 ui-monospace,monospace;color:#516a80}code{padding:3px 6px;display:inline-block;background:#eaf2fa;border-radius:4px}
+.from{font-size:12px;color:#4e687d;margin:2px 0}.step p{line-height:1.52}
+footer{padding:15px 2px}#log{padding-top:4px}.right .card:last-child{padding-top:15px}
+@media(max-width:890px){.arch{grid-template-columns:1fr}.link strong{display:inline-block;transform:rotate(90deg);margin-right:8px}.layout{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr;gap:12px}aside .card+.card{margin:0}.role{padding:12px}.link{margin:6px 0}}
+@media(max-width:590px){main{padding:16px}h1{font-size:21px}.badge{display:none}aside{display:block}aside .card+.card{margin-top:12px}.step{grid-template-columns:45px 1fr}.step p{grid-column:2}.card{padding:14px}header,.top{flex-wrap:wrap}}
+</style>
+<main>
+<header><div><h1>一次 HPC 函数协商</h1><p class="minor">两个租户共用一个节点。调整可用容量和回复时间，查看双方如何决定是否换计划。</p></div><span class="badge">SZC / 设计推演 v0.1</span></header>
+<div style="margin:10px 0 0;font-size:14px"><a href="../tensor/horizon/evidence/explore.html" style="color:#09675f;font-weight:600">询问范围与期限　→</a>　<a href="../tensor/contract/evidence/explore.html" style="color:#09675f;font-weight:600">租户合同与联合询问　→</a>　<a href="../tensor/drift/evidence/explore.html" style="color:#09675f;font-weight:600">四卡负载与恢复　→</a>　<a href="../tensor/reuse/evidence/explore.html" style="color:#09675f;font-weight:600">缓存与撤销　→</a>　<a href="../tensor/poisson/evidence/explore.html" style="color:#09675f;font-weight:600">联合询问与静态对照　→</a>　<a href="../tensor/stream/evidence/explore.html" style="color:#09675f;font-weight:600">连续到达与公平性　→</a>　<a href="../tensor/negotiate/evidence/explore.html" style="color:#09675f;font-weight:600">早停和总预算实验　→</a>　<a href="../tensor/scale/evidence/explore.html" style="color:#09675f;font-weight:600">4 至 128 个 Agent 的联合询问　→</a>　<a href="../tensor/probe/evidence/explore.html" style="color:#09675f;font-weight:600">联合询问与两卡复测　→</a>　<a href="../tensor/lease/evidence/explore.html" style="color:#09675f;font-weight:600">条件授权与队列影响　→</a>　<a href="../tensor/guard/evidence/explore.html" style="color:#09675f;font-weight:600">查看双侧请求与插入时刻　→</a>　<a href="../tensor/evidence/explore.html" style="color:#09675f;font-weight:600">查看 RTX 4090 实测　→</a>　<span class="minor">按量子电路、显存配额和期限核对真实交付。下方保留协议推演。</span></div>
+<div class="arch">
+<div class="role"><b>提交侧 Agent · 每个会话</b><p>解释结果，提出替代调用。保留质量要求和拒绝权。</p></div>
+<div class="link"><div><strong>⇄</strong>条件、提案、确认</div></div>
+<div class="role cluster"><b>HPC 侧 Agent · 调度域</b><p>发现资源冲突，选择询问对象，比较多租户方案。</p></div>
+<div class="link"><div><strong>⇄</strong>可行性、准入</div></div>
+<div class="role engine"><b>SZC 调度与执行层</b><p>复核版本、容量和份额，执行已授权函数并返回事件。</p></div>
+</div>
+<div class="layout"><aside>
+<section class="card"><div class="split"><h2>情境设置</h2><button id="reset">重置</button></div>
+<label for="slots" class="split">窗口可用槽数<output id="s"></output></label>
+<input type="range" min="20" max="36" value="29" id="slots">
+<label for="latency" class="split">A 返回新计划的耗时<output id="d"></output></label>
+<input type="range" min="1" max="29" value="6" id="latency">
+<label for="event">A 的状态</label>
+<select id="event"><option value="new">可生成新路径</option><option value="cached">已授权相同备选</option><option value="decline">拒绝变更</option><option value="update">第 25 秒新证据使备选失效</option></select>
+<p class="meta">第 30 秒资源开放。询问最晚第 20 秒返回，双方确认另需 2 秒。请求超时不影响原队列。</p>
+</section>
+<section class="card"><h2>候选调用与截止时间</h2>
+<table><thead><tr><th>计划</th><th>槽数</th><th>耗时</th><th>截止</th></tr></thead><tbody>
+<tr><td>A 原路径</td><td>16</td><td>420 s</td><td>690 s</td></tr>
+<tr><td>A 备选</td><td>10</td><td>600 s</td><td>690 s</td></tr>
+<tr><td>B 必做</td><td>16</td><td>360 s</td><td>420 s</td></tr>
+</tbody></table>
+<p class="minor">A 可更换算法，必须满足同一残差标准。B 只能按原配置验证。两者同权且有足够份额。按期数相同时，优先选择总完成时间较短的安排。</p>
+</section>
+</aside>
+<div class="right" aria-live="polite">
+<section class="card"><div class="split"><div class="outcome" id="status"></div><div id="score" class="score"></div></div>
+<p id="why"></p><div class="bar" id="bar"></div><p id="finish" class="minor"></p></section>
+<section class="card"><div class="top"><h2>消息与状态变化</h2><span id="count" class="minor"></span></div><div id="log"></div></section>
+</div></div>
+<footer>所有时长、资源和计划均为假设。假定单节点容量稳定、运行时间准确、结果通过验收，且窗口内无新到达。替代计划在提交前只做约束检查。图中准入表示在 SZC 内部确认，实际分配仍需后端成功。</footer>
+</main>
+<script>
+function decide(slots,delay,event){
+ const log=[],add=(t,actor,name,msg)=>log.push({t,actor,name,msg});
+ let use=false,asks=0,reason,title;
+ const compact=slots<32, viable=slots>=26;
+ add(0,"A、B → 集群","REGISTER","两份原计划进入队列。B 固定，A 声明至少需要 10 槽。"+(event==="cached"?"A 已同时授权 10 槽备选。":"A 的原计划版本为 v7。"));
+ if(!compact){
+  title="原计划可并行，跳过协商";reason="16 + 16 槽可以同时放置。两条原路径都能按期完成。";
+  add(0,"HPC 侧 → 调度器","SELECT",reason);
+ }else if(!viable){
+  title="无可行的联合变更";reason="即便采用 A 声明的最低 10 槽，剩余容量也放不下 B。按最早截止时间先启动 B。";
+  add(0,"HPC 侧 → 调度器","FALLBACK",reason);
+ }else if(event==="cached"){
+  use=true;title="直接采用已授权的备选";reason="A 已允许调度器在当前条件下切换，无需生成或请求新的计划。";
+  add(0,"HPC 侧 → 调度器","SELECT","10 + 16 槽可同时放置，使用 A 的已授权条件。");
+ }else{
+  asks=1;
+  add(0,"HPC 侧 → A","ASK","请在第 20 秒前答复，单节点最多 "+(slots-16)+" 槽，期望 540 秒内运行完，允许反提案。询问不锁槽。");
+  if(delay>20){
+   title="询问超时，沿用原计划";reason="答复超过时限，关闭本轮询问。A 保持 v7 的排队资格。";
+   add(20,"HPC 侧 → A","EXPIRE","没有收到及时答复，原计划继续按队列规则调度。");
+   add(delay,"A → HPC 侧","LATE","迟到的回复只记入统计，不再改变排程。");
+  }else if(event==="decline"){
+   title="A 拒绝，沿用原计划";reason="A 无法在现有约束下提供可靠备选，保留原队列权益。";
+   add(delay,"A → HPC 侧","DECLINE","无符合质量要求的备选，不改变原调用。");
+  }else{
+   add(delay,"A → HPC 侧","PROPOSE","申请改用另一算法，10 槽、预计 600 秒。超过 540 秒偏好，但第 90 秒之前启动即可满足截止期。");
+   add(delay+1,"HPC 侧 → A","OFFER","复核后可接受。预计第 30 秒启动，最晚第 90 秒。只替换 v7 中尚未启动的调用，成本上限 6000 槽秒。");
+   add(delay+2,"A → HPC 侧 → 协调器","ACCEPT / COMMITTED","A 确认方案摘要。协调器核对条件，将 v8 设为待启动方案并保留已授权的回退路径。");
+   if(event==="update"){
+    title="新证据使备选失效";reason="失效事件发生在启动前。原算法仍符合约束，重新启用并重新排程。";
+    add(25,"A → 协调器","UPDATE","v8 的前提不再成立。取消待启动的备选，恢复原算法为 v9，旧版本不得再启动。");
+   }else{
+    use=true;title="接受 A 的反提案，两项均可按期";reason="集群放宽了期望运行时长，A 选择另一求解路径。双方保持原验收要求。";
+   }
+  }
+ }
+ const a=use?10:16, together=a+16<=slots;
+ const endA=(together?30:390)+(use?600:420),endB=390;
+ add(30,"协调器 → 执行后端","START","重新检查版本和实际余量。"+(together?"并行启动 A 与 B。":"先启动 B，A 等待释放。"));
+ add(390,"执行后端 → 会话","RESULT","B 通过验收。"+(together?"A 继续运行。":"重新检查并启动 A 的原路径。"));
+ add(endA,"执行后端 → A","RESULT","A 通过验收，"+(endA>690?"晚于期限 "+(endA-690)+" 秒。":"在期限内完成。"));
+ return {log,title,reason,asks,endA,endB,use,together,a,score:Number(endA<=690)+Number(endB<=420)};
+}
+const el=id=>document.getElementById(id);
+function render(){
+ const slots=+el("slots").value, delay=+el("latency").value, event=el("event").value;
+ const x=decide(slots,delay,event);
+ el("slots").setAttribute("aria-valuetext",slots+" 槽");
+ el("s").textContent=slots+" 槽";el("d").textContent=x.asks?delay+" 秒":"未询问";el("latency").disabled=!x.asks;
+ el("status").textContent=x.title;el("status").className="outcome"+(x.score===1?" warn":"");
+ el("score").textContent=x.score+"/2 按期";el("why").textContent=x.reason;
+ const used=x.together?x.a:0;
+ el("bar").innerHTML=[[used,"A",""],[16,"B","b"],[slots-16-used,"空余","empty"]].filter(([n])=>n>0).map(([n,l,c])=>'<span class="'+c+'" style="width:'+100*n/slots+'%">'+(n>=4?l+" ":"")+n+"</span>").join("");
+ el("finish").textContent="第 30 秒放置 · 余 "+(slots-16-used)+" 槽。A 第 "+x.endA+" 秒完成，B 第 "+x.endB+" 秒完成。";
+ el("count").textContent="定向询问 "+x.asks+" 次";
+ el("log").innerHTML=x.log.map(m=>'<div class="step"><div class="time">'+m.t+' s</div><div><code>'+m.name+'</code><div class="from">'+m.actor+'</div></div><p>'+m.msg+'</p></div>').join("");
+}
+for(const id of ["slots","latency","event"]) el(id).oninput=render;
+el("reset").onclick=()=>{el("slots").value=29;el("latency").value=6;el("event").value="new";render()};
+render();
+</script>
+</html>

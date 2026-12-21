@@ -1,0 +1,6 @@
+{
+ "tag":"Exploratory after observing primary",
+ "added":["greedy_stop","unmatched","free_slot","rank_once"],
+ "reuse":{"epochs":500,"seed":34127,"copies":[3,2,2,1],"slots":7,"prep":8,"menus":[2,5],"budget":2},
+ "contract":"Four tenants in the same version. One queried graph enables all copies of that tenant, each with its own slot interval. Query once per tenant at most. Initial five or two menu, fresh cohort randomization. No new physical repetitions, all times inherited. Evaluate exact forecast, locally greedy rematching with the same stopping rule, and two naive baselines. Reuse eligibility is an explicit assumption."
+}

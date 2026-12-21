@@ -1,0 +1,11 @@
+{
+ "model":"qwen3.5:9B","seed":42,"max_tokens":112,"max_model_s":80,"roles":["model"],
+ "max_iterations":1000, "pilot_steps":8, "extension_steps":24, "preconditioners":["ilu","jacobi"],
+ "cases":["HB/sherman1","HB/sherman2","HB/sherman3","HB/sherman4","HB/sherman5","Schmid/thermal1"],
+ "opening_s":[0.05,0.5,1,2,5,15],"service_s":[0.01,0.1,1,5,15],"confirmation_s":0.001,
+ "main_score":"same-trial on-time sessions; separately report search calls, inference seconds, service time and direct no-pilot baseline",
+ "comparators":["direct","cpu_only","gpu_ahead","all_known","masked","live","callback","loo","guarded"],
+ "policy":"both pilots applied separately to every A, each paired with all five other B inputs. One real A session is shared by its five counterfactual partners. Every query to the model is a new HTTP request. No model replay. No history or identity in masked planning. Private A is CPU only. B defaults to CPU LU, alternative GPU QR. These are experimental contracts. No synthetic success labels. Unknown occupancy forecast is pending CPU LU. Both arms can use the actual returned status on commit.",
+ "primary_opportunity":"does the actual A response avoid B searches versus an equal-time masked forecast without losing deliveries?",
+ "case_selection":"exploratory after pilot screening on the same six inputs. Evaluate all pairs without filtering by outcome."
+}

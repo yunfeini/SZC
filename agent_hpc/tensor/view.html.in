@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SZC · 实测路径与显存配额</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f6;color:#163142;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1110px;padding:28px 24px 54px;margin:auto}
+nav,.bar,.meter,.top{display:flex;align-items:center;justify-content:space-between;gap:14px}nav,small,p,.muted{color:#4f6876;font-size:13px}nav{margin-bottom:30px;font-weight:650;letter-spacing:.03em}a{color:#00645a}
+h1,h2,p{margin:0}h1{font-size:clamp(21px,3.5vw,33px);letter-spacing:-.025em}h2{font-size:17px}label{min-width:0;font-size:13px;font-weight:600}
+aside{display:grid;grid-template-columns:1.65fr 1fr .65fr;gap:12px;margin:22px 0 14px}select{width:100%;min-width:0;border:1px solid #bdccd1;border-radius:6px;background:white;color:inherit;padding:10px;font:14px system-ui;margin-top:4px}
+section{background:#fff;border:1px solid #d9e3e7;padding:20px;border-radius:12px;margin-top:14px}
+.meter{height:30px;background:#e9f1f3;color:white;font-size:13px;border-radius:6px;overflow:hidden;margin:12px 0 5px;gap:0}.meter span{text-align:center;white-space:nowrap}.meter span:first-child{background:#315c81}.meter span:last-child{background:#08766d;flex:1}.meter span{height:100%;line-height:30px}
+.scroller{overflow:auto}table{width:100%;border-collapse:collapse;text-align:right;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}th,td{padding:9px 6px;border-bottom:1px solid #edf1f3}td:first-child,th:first-child{text-align:left}th{color:#55707e;font-size:12px}tr.mark{background:#edf8f4}.yes{color:#006653;font-weight:700}.no{color:#a4421b}.mono{font:12px ui-monospace,monospace}
+.bars{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 38px;margin:17px 0}.track{background:#e8eff1;flex:1;border-radius:3px;overflow:hidden;height:10px}.track i{display:block;background:#007467;height:100%}.bar span{font-size:13px;width:128px}.bar b{font-size:14px;min-width:44px;text-align:right}footer{margin-top:18px}#finding{font-size:15px;margin:11px 0;color:#22495a}
+@media(max-width:730px){main{padding:18px 12px}section{padding:13px}aside{grid-template-columns:1.3fr 1fr}aside label:first-child{grid-column:1/-1}.bars{grid-template-columns:1fr;gap:10px}nav,.top{flex-wrap:wrap;gap:3px}.meter{font-size:11px}}
+</style></head><body><main>
+<nav><span>SZC　/　双租户资源协商　·　实测 02</span><a href="../../architecture/walkthrough.html">返回协议推演 ↗</a></nav>
+<h1>A 的资源占用会改变 B 的交付吗？</h1>
+<p>15 个量子电路算例　·　RTX 4090 实机测量　·　4 GiB 共享配额回放　·　2026-12-16</p>
+<aside>
+<label>租户 B 的公开输入<select id="instance"></select></label>
+<label>租户 A 的实测方案<select id="state"><option value="size1">不切分，占用较高</option><option value="size4">分成 4 片，占用较低</option></select></label>
+<label>B 的交付期限<select id="deadline"><option value="0">仅看配额</option><option value="0.5">0.5 秒</option><option value="1">1 秒</option><option value="2">2 秒</option><option value="5">5 秒</option><option value="10">10 秒</option><option value="30">30 秒</option></select></label>
+</aside>
+<section>
+<div class="top"><h2>可供 B 使用的显存</h2><small>按额外张量分配峰值计算，单位 MiB</small></div>
+<div class="meter"><span id="occupied"></span><span id="available"></span></div>
+<p id="finding"></p>
+<div class="scroller"><table><thead><tr><th>策略</th><th>分片数</th><th>峰值 MiB</th><th>规划秒</th><th>总秒</th><th>验收</th><th>计划哈希前缀</th></tr></thead><tbody id="details"></tbody></table></div>
+<p>真实组按 A 实测占用规划。遮蔽组按 A 分 4 片估算，保守组按 A 不切分估算。三组均按同一实际配额验收。固定方案不收取规划时间。</p>
+</section>
+<section><div class="top"><h2>同一占用条件下的全部 15 个算例</h2><small id="unit"></small></div><div class="bars" id="overview"></div>
+<p>固定菜单取其中任何一条合格且及时的路径，代表事后可达上界。实测路径独立运行，配额为实验假设。超额表示该方案不能加入本次共用窗口。</p></section>
+<section>
+<div class="top"><h2>另一项实机对照 · B 提前了，A 会慢多少？</h2>
+<label>租户 A 连续执行<select id="batch"><option value="16">16 次</option><option value="1">1 次</option></select></label></div>
+<p>独立于上方筛选。A 运行 circuits-42，B 运行 MaxCut n25，同一张卡的两个 CUDA 流。时间为 3 轮的中位数，单位秒。</p>
+<div class="scroller"><table><thead><tr><th>调度方式</th><th>成功重叠</th><th>A 完成</th><th>B 完成</th><th>全部完成</th><th>完成时间之和</th></tr></thead><tbody id="race"></tbody></table></div>
+<p>单次运行时，模型方案到达前 A 已完成，B 回退到单片路径。长批次下，模型与规则均允许 B 提前启动，A 的完成时间也随之推迟。完成时间之和按每轮先加总再取中位数。</p>
+</section>
+<footer><p>路径由 cotengra 依据私有张量结构生成。模型或规则负责选择，动态组中同一计划共用一份实测结果，固定组单独实测。时限含候选搜索、模型请求和执行，未计模型冷启动与输入加载。</p><small><a href="delivery.csv">逐条件明细</a>　<a href="admission.csv">选择与验收</a>　<a href="../README.md">实验说明</a></small></footer>
+</main><script>
+const db=__EVIDENCE__;
+const el=k=>document.getElementById(k);
+const controls=['instance','state','deadline'];
+const title={model_live:'模型 · 真实',model_masked:'模型 · 遮蔽',model_guard:'模型 · 保守',rule_live:'规则 · 真实',rule_masked:'规则 · 遮蔽',rule_guard:'规则 · 保守',size1:'公开 · 最小张量',work1:'公开 · 最少运算',size2:'固定 · 2 片',size4:'固定 · 4 片',size8:'固定 · 8 片'};
+const cases=Object.keys(db);
+el('instance').innerHTML=cases.map(n=>'<option>'+n+'</option>').join('');
+el('instance').value='qc_circuits-14';
+function render(){
+ const [name,state,d]=controls.map(k=>el(k).value),deadline=Number(d),r=db[name][state],q=r.model_live.quota;
+ function status(x){return !x.id?'未生成':!x.ok?'数值失败':!x.fit?'超出配额':deadline&&x.s>deadline?'超时':'通过'}
+ const passed=x=>status(x)==='通过';
+ el('occupied').style.width=(100*(4096-q)/4096)+'%';
+ el('occupied').textContent='A　'+(4096-q).toFixed(0);el('available').textContent='B　'+q.toFixed(0);
+ el('unit').textContent=deadline?'期限 '+deadline+' 秒，计入规划时间':'仅判断数值和配额';
+ el('finding').textContent='真实组'+(r.model_live.id?'采用 '+r.model_live.cuts+' 片方案':'未生成候选')+'，'+status(r.model_live)+'。遮蔽组'+(r.model_masked.id?'采用 '+r.model_masked.cuts+' 片方案':'未生成候选')+'，'+status(r.model_masked)+'。';
+ el('details').innerHTML=Object.entries(title).map(([key,label])=>{
+ const x=r[key];return '<tr class="'+(key==='model_live'?'mark':'')+'"><td>'+label+'</td><td>'+(x.cuts||'—')+'</td><td>'+(x.id?x.mib.toFixed(2):'—')+'</td><td>'+x.plan.toFixed(3)+'</td><td>'+(x.id?x.s.toFixed(3):'—')+'</td><td class="'+(passed(x)?'yes':'no')+'">'+status(x)+'</td><td class="mono">'+(x.id||'—')+'</td></tr>'
+ }).join('');
+ const groups=[['模型 · 真实','model_live'],['规则 · 真实','rule_live'],['模型 · 遮蔽','model_masked'],['模型 · 保守','model_guard'],['公开双路径','size1','work1'],['扩展五路径','size1','work1','size2','size4','size8']];
+ el('overview').innerHTML=groups.map(([label,...keys])=>{const count=cases.filter(c=>keys.some(k=>passed(db[c][state][k]))).length;return '<div class="bar"><span>'+label+'</span><div class="track"><i style="width:'+count*100/cases.length+'%"></i></div><b>'+count+' / '+cases.length+'</b></div>'}).join('');
+}
+controls.forEach(id=>el(id).onchange=render);render();
+const timings=__CONCURRENT__;
+const policies={serial:'依次执行',published:'预发布 4 片',model:'模型选择',rule:'规则选择'};
+function timingTable(){
+ const items=timings.filter(x=>x.count===el('batch').value);
+ el('race').innerHTML=items.map(x=>'<tr><td>'+policies[x.policy]+'</td><td>'+x.overlap+' / 3</td>'+['end_a','end_b','makespan','median_sum'].map(k=>'<td class="'+(Number(x[k])===Math.min(...items.map(z=>Number(z[k])))?'yes':'')+'">'+Number(x[k]).toFixed(3)+'</td>').join('')+'</tr>').join('');
+}
+el('batch').onchange=timingTable;timingTable();
+</script></body></html>

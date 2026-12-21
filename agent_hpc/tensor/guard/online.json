@@ -1,0 +1,10 @@
+{
+  "seed": 174,
+  "repeats": [6,18],
+  "long_indices":[0,4,8,10],
+  "actors":["serial","gap","gate","model"],
+  "policy":"WAIT until first A call ends, plan B at an A call boundary. GAP inserts one nonpreemptive fastest B call then A resumes. SERIAL drains A first. GATE uses B measured fastest local plan and time-budget tests. MODEL uses fresh B and HPC requests in sequence, on a second GPU, asynchronously. A never stalls for the requests. A finished or no longer eligible means serial fallback. No privileged mixed-runtime measurements.",
+  "A_slack":0.25,"B_fraction":0.75,
+  "late":"After A finishes, dispatch B immediately without waiting for the proposal. Keep sunk HTTP calls, even if the resulting offer cannot commit. Historical on-device calibration, 25% A allowance, 75% B deadline. Only a live accepted offer allows an early launch.",
+  "scope":"One independent online run per cell. Broad frozen-action sweep is separate. Long cohort spans B profiles and includes both kinds of A peak. Exploratory, after initial measurements."
+}

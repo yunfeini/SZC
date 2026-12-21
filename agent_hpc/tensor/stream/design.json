@@ -1,0 +1,13 @@
+{
+ "scenarios":[["pai",60,5],["hpc",600,5],["pai",600,48],["hpc",3600,24]],
+ "primary":["pai",60,5,2],
+ "rotations":13, "rates":[0.5,2,8], "bucket":32, "reserve":16, "switch":24, "max_epochs":3,
+ "arms":["menu","direct","stop","backup","replan","gate_backup","gate_replan"],
+ "priority":["fifo","fair"],
+ "trace":"Use unmodified timestamps and tenant IDs. PAI jobs with positive GPU requests, HPC2N all submissions with a tenant ID independent of later job status. Measure raw nonempty concurrent submission bins separately. Dense IDs in order of first appearance. Do not expose job durations or future submissions.",
+ "mapping":"One synthetic tensor call per trace submission. A tenant has a stable application, rotated through the 13 measured graphs in turn. Use a paired deterministic mix of hardware rounds per epoch. Slots drawn from the previous 18 categories, contiguous eligibility of width min(7,K). No sharing beyond the current tick and tenant.",
+ "service":"Collect requests in [jP,(j+1)P), dispatch at (j+1)P for P seconds. Preparation fixed 8 seconds, slot closing gives a conservative response-time bound. At most 128 oldest or priority-ranked requests considered per tick. Unserved jobs due after three dispatch chances expire. Each policy evolves its own backlog.",
+ "budget":"Two simultaneous preparation lanes. Fill up to 32 active seconds, start at 32, replenish by rate per elapsed dispatch period including idle gaps. Require 16 before launching. Gate exchanges only with >=24 seconds and at least two distinct active tenants, else stop. No lookahead or known remaining batch count.",
+ "fairness":"Priority = ascending (delivered+1)/(settled+2) per user, tie by FIFO. All decisions use prior ticks only. Report tenant macro, p10 and Jain of delivery fractions, plus number of tenants worse off than paired FIFO. Include requests still pending at final dispatch by draining to completion or expiry.",
+ "inference":"No LLM inference. Use CPU search and execution timings from negotiate. Do not infer independent new hardware or workloads from rotations. Compare total served on the entire trace at equal refill rate, and actual prep charge."
+}

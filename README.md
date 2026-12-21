@@ -88,3 +88,13 @@ CI: A basic GitHub Actions workflow is provided at `.github/workflows/ci.yaml` t
 Makefile targets: `make build`, `make test`, `make run`。
 
 创建的文件： [Dockerfile](Dockerfile#L1), [.dockerignore](.dockerignore#L1), [run_docker.sh](run_docker.sh#L1)
+
+## 多租户 HPC 函数服务与双侧 Agent 调度
+
+- [研究与实验入口](agent_hpc/README.md)
+- [完整研究报告](agent_hpc/paper/report/README.md)
+- [调度框架与协商协议](agent_hpc/architecture/README.md)
+- [询问范围与请求期限实验](agent_hpc/tensor/horizon/README.md)
+- [FDS2FOAM 部署与提交](FDS2FOAM.md)
+
+本分支保留实验源码、配置、文档和复现脚本。原始数据、运行记录和生成的图表未纳入版本控制。文档中指向这些本地产物的链接需在生成相应结果后使用。

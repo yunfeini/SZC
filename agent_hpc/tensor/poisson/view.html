@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SZC · 两次询问如何释放一个窗口</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f4ef;color:#1b3439;font:15px/1.6 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1090px;margin:auto;padding:30px 22px}header,.controls,.row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:space-between}header{border-bottom:1px solid #b3c1ba;padding-bottom:13px;font-weight:700}
+a{color:#126455;text-decoration:underline;text-underline-offset:3px}
+h1{font-size:clamp(25px,4vw,37px);letter-spacing:-.035em;margin:20px 0 4px}h2{font-size:20px;margin:0 0 8px}
+p{margin:6px 0 12px}small,.note{font-size:13px;color:#50666b}
+section{padding:22px 24px;border:1px solid #cdd7cf;border-radius:13px;background:white;margin:16px 0}
+select,button{font:inherit;border:1px solid #a4b7ad;color:inherit;background:white;border-radius:7px;padding:6px 11px;cursor:pointer}
+button[aria-pressed=true],.on{background:#116354;color:white}button:hover{border-color:#116354}button{margin:3px 8px 3px 0}
+.controls{justify-content:flex-start;margin-bottom:15px}.score{font-size:30px;font-weight:750;color:#076350}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}
+td,th{text-align:right;padding:7px 11px;border-bottom:1px solid #e2e9e3}th{font-size:13px;background:#f4f7f5}td:first-child,th:first-child{text-align:left}
+.good{color:#096154;font-weight:bold}.warn{color:#ab492b}.new{background:#f7edd6;color:#844318}.dim{color:#9baba9}.on{font-weight:700}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.card{background:#f0f5f2;padding:12px;border-radius:7px}.card b{display:block;font-size:24px}
+#info{color:#935021;font-size:14px}
+@media(max-width:780px){main{padding:16px 10px}section{padding:14px}.cols{grid-template-columns:1fr}.cards{grid-template-columns:1fr}.card b{display:inline;margin-left:9px;font-size:20px}td,th{padding:6px}}
+</style>
+<main>
+<header><span>SZC　 /　 多租户 HPC 函数调度</span><a href="../README.md">实验说明与边界 ↗</a></header>
+<h1>什么时候值得同时询问两家租户？</h1>
+<p>在 PAI 和 HPC2N 的提交轨迹上回放两类计算。泊松求解的耗时和显存来自单张 RTX 4090，调度由 SimGrid 推进。以下请求、窗口和回复均为实验映射。</p>
+<section id="example">
+<div class="row"><h2>01　逐条打开回复，观察最大匹配</h2><select id="caseid" aria-label="选择派发轮次"></select></div>
+<div id="info"></div>
+<div class="row"><div id="actions"></div><span id="score" class="score"></span></div>
+<div class="scroll" id="graph"></div>
+<p class="note">深绿表示当前分配，浅黄表示回复带来的可选窗口。切换时重新计算最大匹配，等价分配优先保留日志中的选择。每个窗口至多放一个请求。</p>
+<div id="proof"></div>
+</section>
+<section>
+<h2>02　固定到达序列，改变协商权限</h2>
+<div class="controls"><select id="scene" aria-label="到达序列"><option value="pai60">PAI · 60 秒 · 5 窗口</option><option value="hpc600">HPC2N · 600 秒 · 5 窗口</option><option value="pai600">PAI · 600 秒 · 48 窗口</option><option value="hpc3600">HPC2N · 3600 秒 · 24 窗口</option></select>
+<select id="mode" aria-label="首轮前的信息"><option value="primary">首轮只见粗略预测</option><option value="shape">首轮可见预检估计</option></select></div>
+<div id="cards" class="cards"></div><div class="cols">
+<div><b>预检之后允许的动作</b><div id="matrix" class="scroll"></div><p id="meaning" class="note"></p></div>
+<div><b>强对照与在线准备成本</b><div id="baselines" class="scroll"></div></div>
+</div><p class="note">交付量按 13 种用户映射取均值。准备通道秒仅计在线开销，未计启动登记和通信。公开预检估计只改变初选信息，仍支付被询问方案的预检成本。</p>
+</section>
+<section>
+<h2>03　联合搜索相比先选一家再选第二家</h2>
+<div id="algorithm" class="scroll"></div><p class="note">与上方场景联动。两种方法都有两个通道和完整重选权限。差值为联合减逐步。互补轮数表示所选回复各自都不能增加匹配，两份一起可以。严格命中还要求穷举所有单问都无法增加匹配。此处按各自队列轨迹计数。</p>
+</section>
+<section>
+<div class="row"><h2>04　同一组方程能否只登记一个方案？</h2><select id="grid" aria-label="网格"></select></div>
+<p id="profile"></p><div id="widths" class="scroll"></div>
+<p id="coverage" class="note"></p>
+</section>
+<footer class="note"><a href="cases.json">联合案例</a>　<a href="effects.csv">权限对照</a>　<a href="joint.csv">搜索对照</a>　<a href="sweep.csv">毫秒级期限扫描</a>　<a href="measurements.jsonl">实机记录</a></footer>
+</main>
+<script>
+const D=__DATA__;
+const el=id=>document.getElementById(id), put=(id,v)=>el(id).innerHTML=v;
+const fmt=v=>(+v).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}), signed=v=>(v>0?'+':'')+fmt(v);
+function table(head,rows){
+ return '<table><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+}
+function draw(mask){
+ const c=D.cases[+el('caseid').value]; if(!c){el('example').hidden=true;return}
+ const req=c.requests;
+ const added=req.map(r=>c.chosen.flatMap((a,i)=>a.tenant===r.tenant&&(mask&(1<<i))?a.adds:[]));
+ const edges=req.map((r,i)=>[...r.registered,...added[i]].sort((a,b)=>(b===r.assigned)-(a===r.assigned)));
+ const holder=Array(5).fill(-1);
+ function assign(i,seen){for(const s of edges[i])if(!seen.has(s)){seen.add(s);if(holder[s]===-1||assign(holder[s],seen)){holder[s]=i;return true}}return false}
+ req.forEach((_,i)=>assign(i,new Set()));
+ let n=holder.filter(i=>i>=0).length;
+ put('info','PAI · 60 秒 · 映射 0　 /　公开候选 '+c.public_pairs+' 对　 /　穷举 '+c.all_single.length+' 个单问，最多仍只能匹配 '+c.best_single+' 个请求');
+ put('actions',c.chosen.map((a,i)=>'<button aria-pressed="'+!!(mask&(1<<i))+'" onclick="draw('+(mask^(1<<i))+')">租户 '+a.tenant+' · '+a.quota+' MiB</button>').join('')+'<button onclick="draw(0)">重置</button>');
+ put('score',n+' / '+req.length+' 可匹配');
+ put('graph',table(['租户 · 网格',...c.slot_mib_s.map(([m,t],i)=>'W'+i+'<br>'+m+' MiB · '+t+' s')],req.map((r,i)=>[r.tenant+' · '+r.grid+'³',...holder.map((v,s)=>v===i?'<span class="on">　分配　</span>':added[i].includes(s)?'<span class="new"> 新增 </span>':edges[i].includes(s)?'可选':'<span class="dim">—</span>')])));
+ put('proof',mask===3?'两份回复同时生效，原来的 '+c.base+' 个匹配增至 <b class="good">'+n+' 个</b>。':'只用原菜单或任一份回复，最多匹配 '+n+' 个请求。点击两位租户，观察哪个请求可以让出位置。');
+ return n
+}
+function update(){
+ const a=el('mode').value, sc=el('scene').value, same=x=>x.source+x.period===sc;
+ const r=Object.fromEntries(D.summary.filter(x=>x.info===a&&same(x)).map(x=>[x.policy,x]));
+ const v=k=>+r[k].served, diff=(x,y)=>signed(v(x)-v(y));
+ put('cards',[['双权限相对固定',diff('replan','fixed')],['全局相对四家',diff('replan','four')],['单项省显存相对双权限',diff('compact','replan')]].map(([k,x])=>'<div class="card">'+k+'<b>'+x+'</b></div>').join(''));
+ put('matrix',table(['最终交付','保持原额度','可改额度'],[['仅原租户',fmt(v('fixed')),fmt(v('quota'))],['可换租户',fmt(v('outside')),fmt(v('replan'))]]));
+ put('meaning','差中差 '+signed(v('replan')+v('fixed')-v('quota')-v('outside'))+'。固定组也可撤销试算。只在原租户上限制改额度，替补可选各档。');
+ put('baselines',table(['泊松求解','交付','通道秒'],[['menu','最大批量'],['direct','直接试算'],['four','最多四家'],['replan','双权限'],['compact','每批一项'],['library','全部批量']].map(([k,t])=>[t,fmt(v(k)),fmt(r[k].paid)])));
+ put('algorithm',table(['函数与首轮信息','联合交付','逐步交付','差值','胜 / 平 / 负','互补轮数','严格命中','通道秒差'],D.joint.filter(x=>same(x)&&x.policy==='replan').map(x=>[({tensor:'张量收缩',primary:'泊松 · 粗略',shape:'泊松 · 公开预检'})[x.info],fmt(x.joint_served),fmt(x.greedy_served),'<b class="'+(x.delta<0?'warn':'good')+'">'+signed(x.delta)+'</b>',x.wins+' / '+(13-x.wins-x.losses)+' / '+x.losses,fmt(x.joint_complement),fmt(x.joint_hit),signed(x.joint_paid-x.greedy_paid)])));
+}
+function paths(){
+ let rows=D.paths.filter(x=>x.n===el('grid').value);
+ put('profile','每个请求完整求解并校验 '+rows[0].count+' 个三维场。批量只影响同时处理的场数。');
+ put('widths',table(['批量','校准峰值 MiB','校准中位 ms','独立执行中位 ms','可用窗口类别'],rows.map(x=>[x.width,fmt(x.peak_mib),fmt(x.calibration_s*1000),fmt(x.service_s*1000),x.cells+' / 18'])));
+ put('coverage',D.coverage.map(x=>({menu:'最大批量',compact:'每批一项',pair:'两个端点',library:'全部批量'})[x.menu]+'覆盖 '+x.eligible+' 格').join('，')+'。共 13 个模板 × 3 档显存 × 6 档时间。');
+}
+put('caseid',D.cases.map((c,i)=>'<option value="'+i+'">第 '+c.tick+' 轮 · '+(c.info==='shape'?'公开预检':'粗略预测')+'</option>').join(''));
+put('grid',[...new Set(D.paths.map(x=>x.n))].map(n=>'<option value="'+n+'">'+n+'³ 网格</option>').join(''));
+el('grid').value='256';el('caseid').onchange=()=>draw(0);el('grid').onchange=paths;el('mode').onchange=el('scene').onchange=update;
+draw(0);update();paths();
+</script></html>

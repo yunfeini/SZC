@@ -1,0 +1,9 @@
+{
+ "seed":4117,
+ "windows":"Exactly 5 announced residual GPU slots per epoch, availability checked against a job's announced consecutive interval of eligible slots. Draw each quota and length independently uniformly from design. Draw six distinct B identities without replacement. Draw one uniform first slot per job, then a uniform last eligible slot no earlier. No durations of new plans or future executions are revealed.",
+ "scenarios":["interval","all"],
+ "scoring":"Maximum bipartite matching on calibrated feasible edges, breaking ties by minimum sum of calibrated runtime. Evaluate the chosen edges on separate real service runs. A miss is not retried. Budget is a cap in parallel preparation lanes, each with a hard simulated time horizon, not a reward. Unused lanes allowed. Every request pays measured search time and a full measured trial for an unregistered graph.",
+ "predictor":"Public estimate for a target quota is min over the two direct paths of historical runtime times max(1,historical peak/target). Assume the requested graph meets the target. Only consider predicted time <= preparation horizon. The only public information used is slots, intervals and the initial calibrated menu.",
+ "factorial":"First bit switches independent new edge count to maximum matching gain. Second bit switches from tightest target to three possible targets. Select at most one target per application. Break ties by added edges, then lower estimated verification time and immutable order. Compare equal budget with independent count, first uncovered, randomized and exact clairvoyant controls.",
+ "primary":"interval, 5 public paths, two parallel probes, 8s horizon, 300 queues. All-access slots as a control. No significance claims across repeated traces. Freeze before scoring the queues."
+}

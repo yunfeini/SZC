@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SZC | 多租户的失败额度与验证成本</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f5f1;color:#19373d;margin:0;font:15px/1.6 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1100px;margin:auto;padding:26px 22px}header,.flex{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}header{font-weight:650;padding:8px 0 14px;border-bottom:1px solid #c3d1cd}a{color:#13605c;text-underline-offset:4px}h1{font-size:clamp(25px,4vw,38px);margin:16px 0 0;letter-spacing:-.03em}
+h2{font-size:19px;margin:0 0 10px}p{margin:5px 0 13px}small,footer,.note{font-size:13px;color:#4d666c}
+section{margin:16px 0;background:white;padding:22px;border-radius:13px;border:1px solid #d5ded9}
+select{font:inherit;background:#fff;color:#19373d;border:1px solid #92aaa7;padding:6px 10px;border-radius:6px;cursor:pointer}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{text-align:right;padding:8px 11px;border-bottom:1px solid #e3e9e6}td:first-child,th:first-child{text-align:left}th{font-size:13px;background:#eef3f1}tr.on{background:#e0f3ec;color:#065e53;font-weight:650}tr.ref{background:#f9f1df}
+.grid{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;margin:14px 0}.panel{padding:16px;background:#eef5f2;border-radius:9px}.panel strong{display:block;font-size:27px;color:#076651}.note{margin:11px 0 0}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.card{background:#f3f6f6;border-radius:8px;padding:15px}.card b{display:block;margin-bottom:8px}.track{margin:8px 0;display:grid;grid-template-columns:3em 1fr 4em;align-items:center;gap:6px;font-size:13px}.track span{position:relative;background:#dbe5e2;display:block;height:12px}.track i{display:block;background:#188675;height:100%}.track u{position:absolute;top:-3px;height:18px;width:2px;background:#16353b}.track em{text-align:right;font-style:normal}#tag{color:#974b20}
+@media(max-width:780px){main{padding:14px 10px}section{padding:14px}.grid,.cards{grid-template-columns:1fr}td,th{padding:6px}.flex{gap:7px}select{max-width:100%}}
+</style>
+<body><main>
+<header><span>SZC　/　多租户调度实验</span><a href="../../drift/evidence/explore.html">四卡实测与负载变化 ↗</a></header>
+<h1>最后一次试错机会，值得先验证吗？</h1>
+<p>三类租户共享五个窗口。切换队列、执行条件与失败额度，查看同一批请求如何分配。</p>
+<div class="flex">
+<label>队列 <select id="source"><option value="pai">PAI · 60 s</option><option value="hpc">HPC2N · 600 s</option></select></label>
+<label>负载 <select id="condition"><option value="dynamic">中段加压</option><option value="fixed">未额外加压</option></select></label>
+<label>可用时长 <select id="reserve"><option value="0">原窗口</option><option value="20">80% · 敏感性</option></select></label>
+<label>限额组每户 <select id="cap"><option value="2">2 次失败</option><option value="1">1 次失败</option><option value="8">8 次失败</option></select></label>
+</div>
+<small id="tag"></small>
+<section><h2>保护最后一次额度和延长冷却，分别有什么影响？</h2>
+<p>每格依次列出平均交付数、执行失败次数和验证通道秒。验证花费越多，留给其他租户的准备时间越少。</p>
+<div class="scroll"><table id="matrix"></table></div>
+<div class="grid" id="diff"></div><div class="note" id="interaction"></div></section>
+<section><h2>同样的合同约束下，谁获益、谁受损？</h2>
+<div class="flex"><span>同时启用两项机制，减去 <select id="ref"></select></span><small>各项均为每条轨迹的平均差值</small></div>
+<div class="scroll"><table id="tenants"></table></div>
+<div id="role" class="note"></div>
+<p class="note">增、减户数按每位租户最终交付数的变化统计。执行失败会占用当轮窗口，仍有机会重试。通过校准也可能在实际执行时失约。</p>
+</section>
+<section><h2>联合询问与全部对照</h2>
+<div class="scroll"><table id="compare"></table></div><p id="joint"></p>
+<p class="note">互补轮指已选两项在验证或直接开放后，单项都无法增加匹配、合用可以增加匹配的轮数。候选超过两家且仍有空位的轮数列在最后一栏。两者都在服务结算前统计。</p>
+</section>
+<section id="extra"><h2>更多候选会放大联合收益吗？</h2>
+<p>追加 2×2 对照固定冷却 8 轮。改变是否让每家在使用新增窗口前都先验证，再分别运行联合和逐步询问。表中轮数取联合策略。</p>
+<div class="scroll"><table id="pressure"></table></div>
+<p id="extraResult"></p><div class="note">仅在动态组、失败限额 2 次下回放。验证范围也会改变公开匹配与准备开销，无法单独识别候选数量的因果作用。<a href="pressure.csv">查看差中差与胜负数</a></div></section>
+<section><h2>固定案例　·　多完成的一个请求，三轮后还在吗？</h2>
+<p>PAI 中段加压，80% 窗口，限额 2 次。下图固定使用 GPU 0、映射 0、合同轮换 0，与上方选项独立。</p>
+<p>第 3827 轮，租户 159 需要付费验证，租户 29 允许直接重试。只开放任意一家都只能匹配 3 项。两家一起开放后，159 使用 16 秒窗口，29 使用 2 秒窗口，原本排队的第 19579 号请求也获得了位置。</p>
+<div class="scroll"><table id="case"></table></div>
+<div class="panel"><label>查看派发轮　<input type="range" min="0" max="3" value="0" id="which"></label><strong id="lead"></strong><div id="detail"></div></div>
+<p class="note">自 3830 轮起，两种策略每轮完成的请求集合都相同，整条轨迹各交付 61,995 项。联合询问额外付出 2.078 通道秒，使三个请求各提前一轮。<a href="witness.csv">查看分配明细</a></p></section>
+<footer>SimGrid 回放 · 每格配对 4 张卡 × 13 种输入分配 × 3 次合同轮换。队列提供时间与用户，合同为实验设定。三条新增路径循环复用 144 次实测。映射之间共享样本。没有新执行大模型。<br>
+<a href="effects.csv">全部配对差值</a>　<a href="roles.csv">租户分组</a>　<a href="movement.csv">租户得失</a>　<a href="audit.csv">逐轮检查摘要</a></footer>
+</main>
+<script>
+const data=__DATA__,el=id=>document.getElementById(id),f=n=>(+n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),d=n=>(+n>0?'+':'')+f(n);
+const names={direct:'直接重试',last:'保护最后一次',backoff:'延长冷却',adaptive:'同时启用',step:'同时启用 · 逐步询问',retest:'恢复前复测',withdraw:'只撤销',always:'全部先验证'};
+const table=(headers,rows)=>'<thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(([c,...row])=>'<tr class="'+c+'">'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody>';
+function update(){
+ const sweep=el('source').value==='pai'&&el('condition').value==='dynamic';
+ el('cap').disabled=!sweep;if(!sweep)el('cap').value='2';
+ const full=el('cap').value==='2';
+ const select=key=>data[key].filter(x=>['source','condition','reserve','cap'].every(id=>x[id]===el(id).value));
+ const s=Object.fromEntries(select('summary').map(x=>[x.policy,x])), effects=Object.fromEntries(select('effects').map(x=>[x.contrast,x]));
+ const options=full?['direct','backoff','step']:['direct','backoff'],r=options.includes(el('ref').value)?el('ref').value:'direct';
+ el('ref').innerHTML=options.map(k=>'<option value="'+k+'">'+names[k]+'</option>').join('');el('ref').value=r;
+ el('tag').innerHTML=Number(s.direct.submitted).toLocaleString('en-US')+' 次提交 · 仅 PAI 中段加压提供 1 次和 8 次限额对照。';
+ const cell=k=>[s[k].served,s[k].failed,s[k].paid].map(f).join('　/　');
+ el('matrix').innerHTML=table(['失约后等待','直接用剩余额度','剩一次额度先验证'],[['','固定 8 轮',cell('direct'),cell('last')],['','逐次加倍至 64 轮',cell('backoff'),cell('adaptive')]]);
+ const panel=(k,title)=>{let x=effects['adaptive-'+k];return '<div class="panel">'+title+'<strong>'+d(x.served)+' 次交付</strong>'+d(x.failed)+' 次执行失败　'+d(x.paid)+' 通道秒<br><small>交付较多 / 相同 / 较少　'+[x.win,x.tie,x.loss].join(' / ')+'</small></div>'};
+ el('diff').innerHTML=panel('direct','两项同时启用，相对直接重试')+panel('backoff','已有延长冷却，再保护最后一次');
+ el('interaction').innerHTML='交付差中差 '+d(effects.interaction.served)+' 次，按同时启用 − 仅保护 − 仅延长 + 直接重试计算。';
+ const roles=select('roles'),find=(p,u)=>roles.find(x=>x.policy===p&&x.role===u),m=select('movement').filter(x=>x.contrast==='adaptive-'+r);
+ el('tenants').innerHTML=table(['合同','交付差','增户数','减户数','执行失败差','用尽额度户数差','通道秒差'],m.map(x=>{
+ let u=x.role,a=find('adaptive',u),b=find(r,u);return ['',({limited:'有失败上限',retry:'允许直接重试',verified:'必须先验证'})[u],d(x.done),f(x.better),f(x.worse),d(a.failed-b.failed),u==='limited'?d(a.exhausted-b.exhausted):'—',d(a.paid-b.paid)]}));
+ let v=find('adaptive','verified');el('role').innerHTML='同时启用时，强制验证组平均有 '+f(v.exposed)+' 次新增路径执行，其中 '+f(v.failed)+' 次仍然失败。';
+ el('compare').innerHTML=table(['策略','交付','执行失败','用尽额度户数','验证通道秒','互补轮','候选 > 2'],Object.keys(s).map(k=>[k==='adaptive'?'on':k===r?'ref':'',names[k],...[s[k].served,s[k].failed,s[k].exhausted,s[k].paid,s[k].complement,s[k].competitive].map(f)]));
+ el('extra').hidden=!full||el('condition').value!=='dynamic';
+ const extra=data.pressure.filter(x=>x.source===el('source').value&&x.reserve===el('reserve').value);
+ el('pressure').innerHTML=table(['验证范围','候选 > 2','互补轮','逐步交付','联合交付','交付差','通道秒差'],extra.slice(0,2).map(x=>['',x.mode==='always'?'所有新增路径':'合同要求的路径',f(x.joint_competitive),f(x.joint_complement),f(x.step_served),f(x.joint_served),d(x.served),d(x.paid)]));
+ el('extraResult').innerHTML='扩大验证范围后，联合相对逐步的交付增量变化 '+d(extra[2].served)+' 项。联合策略本身的总交付变化 '+d(extra[1].joint_served-extra[0].joint_served)+' 项。';
+ const g=effects['adaptive-step'];el('joint').innerHTML=full?'联合选择相对逐步询问，平均交付差 '+d(g.served)+' 次。156 个配对中 '+g.win+' 胜、'+g.tie+' 平、'+g.loss+' 负。':'此限额只回放四种组合，未测逐步询问。';
+}
+for(const k of ['source','reserve','condition','cap','ref'])el(k).onchange=update;
+function showCase(){
+ let i=Number(el('which').value),x=data.witness[i];
+ el('case').innerHTML=table(['派发轮','联合完成','逐步完成','累计领先','仅联合已完成的请求'],data.witness.map((v,j)=>[i===j?'on':'',v.tick,v.joint,v.step,v.lead,v.ahead||'无']));
+ el('lead').innerHTML='第 '+x.tick+' 轮　'+(x.ahead?'联合领先 1 项':'双方已完成相同请求');
+ const ids=k=>x[k].split('|').map(q=>q.split('@')[0]).join('、');
+ el('detail').innerHTML='联合完成　'+ids('joint_slots')+'<br>逐步完成　'+ids('step_slots');
+}
+el('which').oninput=showCase;
+update();showCase();
+</script></body></html>

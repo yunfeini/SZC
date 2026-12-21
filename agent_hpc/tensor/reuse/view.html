@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SZC · 缓存之后的协商收益</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#1b3641;background:#f1f4f4;font:15px/1.6 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+main{margin:auto;max-width:1100px;padding:30px 24px}header,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}header{padding-bottom:13px;border-bottom:1px solid #adc4c5}a{color:#0b695d;text-underline-offset:4px}
+h1{font-size:clamp(24px,4vw,36px);margin:22px 0 7px}h2{font-size:19px;margin:0 0 8px}p{margin:6px 0 10px}small,footer,.note{color:#4c6169;font-size:13px}section{border:1px solid #d1dddf;background:white;margin:16px 0;border-radius:13px;padding:22px}
+select{padding:7px 12px;font:inherit;background:#fff;color:#19323a;border:1px solid #abc4c5;border-radius:6px;cursor:pointer}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.cards div{background:#e8f3f0;border-radius:8px;padding:10px 14px}.cards b{display:block;font-size:25px;color:#005f56}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right}th,td{padding:8px 11px;border-bottom:1px solid #e0e7e7}th{font-size:13px;background:#f2f6f7}td:first-child,th:first-child{text-align:left}tr.em{background:#e6f5f2;color:#095b52;font-weight:650}
+.meter{display:inline-block;background:#dcebe9;width:86px;margin-right:8px;text-align:left;height:9px;overflow:hidden;border-radius:3px}.meter i{display:block;background:#10796c;height:100%}.warm i{background:#bf7128}.warm{background:#f5e9d9}
+@media(max-width:720px){main{padding:14px 10px}section{padding:14px}.cards{grid-template-columns:1fr}.cards b{display:inline;margin-left:12px;font-size:18px}th,td{padding:6px}}
+</style>
+<main>
+<header><b>SZC　/　张量收缩 · 计划复用</b><a href="../README.md">实验设计与局限 ↗</a></header>
+<h1>计划能复用多久，还值得联合询问吗？</h1>
+<p>在同一条到达轨迹上，改变已验证方案可跨越的派发周期。每个策略单独推进积压与预算。各表给出 13 种映射的均值，末节可选择单一映射。</p>
+<section>
+<div class="row"><select id="scene" aria-label="场景"><option value="pai60">PAI · 60 秒 · 5 窗口</option><option value="hpc600">HPC2N · 600 秒 · 5 窗口</option><option value="pai600">PAI · 600 秒 · 48 窗口</option><option value="hpc3600">HPC2N · 3600 秒 · 24 窗口</option></select>
+<label>有效期　<select id="ttl"><option value="0">仅当轮</option><option value="1">再用 1 轮</option><option value="8">再用 8 轮</option><option value="64">再用 64 轮</option><option value="-1" selected>全轨迹有效</option></select></label></div>
+<div class="cards" id="cards"></div><p class="note" id="pairs"></p>
+</section>
+<section>
+<h2>实机复核　2 秒窗口还能用吗？</h2>
+<p>同一条路径在 4090 上重复执行 30 次，耗时 2.029 至 3.396 秒，<b>没有一次赶上 2 秒窗口</b>。下表只替换这一条路径的执行时间。派发后若失败，该窗口已消耗。下方 01 和 02 保留原历史口径，便于对照。</p>
+<div id="stress" class="scroll"></div>
+<p class="note">全轨迹复用。撤销策略在一次实际超时后，停用该租户同一方案的同档及更短窗口。保守预登记采用刚好未通过 2 秒门槛的另一轮历史校准。<a href="../stress/summary.json">实测摘要</a></p>
+</section>
+<section>
+<h2>01　改变有效期，观察联合搜索的贡献</h2>
+<div class="scroll" id="lifetimes"></div>
+<p class="note">绿色条表示相对原五项菜单的新增交付，橙色条表示在线准备通道秒，各列按本场景最大绝对值缩放。联合减逐步只改变两次询问的选择算法。严格命中要求当轮任意单问都不能增加匹配。</p>
+</section>
+<section>
+<h2>02　固定全轨迹有效，逐项增加可用信息</h2>
+<div class="scroll" id="compare"></div>
+<p class="note">预登记每项限时 8 秒，另列无时限的离线对照。登记成本按每个租户首次发现计算，未扣入在线预算。所有策略已拥有原五项菜单。增加预估和按需复测属于追加分析。</p>
+</section>
+<section>
+<div class="row"><h2>03　检查一次校准留下的缺口</h2><label>映射　<select id="rot" aria-label="租户映射"></select></label></div>
+<div id="example"></div><div id="slice" class="scroll"></div>
+<p class="note">复测仅在还有预测可用、已登记方案却无法接受的窗口时参与询问。复测仍支付准备费用。HPC2N 600 秒、映射 10 是用来提出该对照的异常案例。</p>
+</section>
+<footer>仿真使用真实提交时刻和匿名用户，计算模板和窗口由实验映射，未实测生产缓存寿命。<br><a href="summary.csv">均值</a>　<a href="effects.csv">配对与租户变化</a>　<a href="runs.csv">逐次结果</a>　<a href="audit.csv">逐轮审计摘要</a></footer>
+</main>
+<script>
+const data=__DATA__;
+const el=id=>document.getElementById(id),put=(id,s)=>el(id).innerHTML=s,fmt=x=>(+x).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}),sign=x=>(x>0?'+':'')+fmt(x);
+function table(head,rows,mark=-1){return '<table><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr class="'+(i===mark?'em':'')+'">'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+function bar(v,m,c=''){return '<span class="meter '+c+'"><i style="width:'+100*Math.abs(v)/m+'%"></i></span>'+fmt(v)}
+function update(){
+ const sc=el('scene').value,d=+el('ttl').value,r=el('rot').value,match=x=>x.source+x.period===sc;
+ const vals=data.summary.filter(match),ef=data.effects.filter(match),get=(k,t=-1)=>vals.find(x=>x.policy===k&&+x.ttl===t),effect=(k,t)=>ef.find(x=>x.effect===k&&+x.ttl===t);
+ const risk=Object.fromEntries(data.stress.filter(match).map(x=>[x.policy,x]));
+ const policies=[['static8','限时预登记'],['static_revoke','预登记 + 超时撤销'],['warm0','保守预登记'],['hint','固定首次校准'],['refresh','缺口复测'],['revoke','复测 + 超时撤销'],['revoke_step','逐步早停 + 复测与撤销']];
+ put('stress',table(['策略','历史交付','新耗时下交付','执行失败次数','在线通道秒'],policies.map(([k,n])=>{let x=risk[k];return [n,fmt(x['served_-1']),fmt(x.served_0),fmt(x.failed_0),fmt(x.paid_0)]}),5));
+ const a=get('replan',d),b=get('replan',0),c=effect('replan-step_replan',d),f=effect('replan-none',d);
+ put('cards',[['相对不缓存的交付',sign(a.served-b.served)],['相对不缓存节约通道秒',fmt(b.paid-a.paid)],['联合减逐步的交付',sign(c.served)]].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join(''));
+ put('pairs','联合相对逐步为 '+c.wins+' 胜、'+(13-c.wins-c.losses)+' 平、'+c.losses+' 负。相对不缓存，平均有 '+fmt(f.more_users)+' 家租户多完成请求，'+fmt(f.fewer_users)+' 家少完成。');
+ const ds=[0,1,8,64,-1],all=ds.map(t=>get('replan',t)),base=get('menu',0).served,mg=Math.max(...all.map(x=>Math.abs(x.served-base))),mc=Math.max(...all.map(x=>+x.paid));
+ put('lifetimes',table(['有效期','总交付','新增交付','准备通道秒','联合减逐步','严格命中'],all.map((x,i)=>[['仅当轮','再用 1 轮','再用 8 轮','再用 64 轮','全轨迹'][i],fmt(x.served),bar(x.served-base,mg),bar(+x.paid,mc,'warm'),sign(effect('replan-step_replan',ds[i]).served),fmt(x.hit)]),ds.indexOf(d)));
+ const names=[['menu','原五项菜单',0],['positive','仅成功方案'],['replan','再记无方案与重复'],['hint','再记 CPU 预估'],['refresh','再允许缺口复测'],['refresh_stop','复测 + 独立早停'],['refresh_step','复测 + 逐步选择与早停'],['static8','限时预登记',0],['offline','无时限预登记',0]];
+ put('compare',table(['策略','交付','登记秒','在线通道秒','询问轮数','超时次数'],names.map(([k,n,t])=>{let x=get(k,t);return [n,...['served','registration','paid','asks','late'].map(v=>fmt(x[v]))]}),4));
+ const part=Object.fromEntries(data.runs.filter(x=>x[0]+x[1]===sc&&x[2]===r).map(x=>[x[3],x]));
+ const measured=Object.fromEntries(data.stress_cases.filter(x=>match(x)&&x.rotation===r).map(x=>[x.policy,+x.served]));
+ put('example','从固定首次校准改成按缺口复测，按历史耗时交付变化为 <b>'+sign(part.refresh[4]-part.hint[4])+'</b>，额外在线准备消耗为 '+sign(part.refresh[5]-part.hint[5])+' 通道秒。换用新执行时间，复测相对固定首次校准的交付变化为 <b>'+sign(measured.refresh-measured.hint)+'</b>，增加超时撤销后相对复测的交付变化为 <b>'+sign(measured.revoke-measured.refresh)+'</b>。');
+ put('slice',table(['策略','历史交付','登记秒','在线通道秒','发起复测','扩展覆盖'],[['hint','固定首次校准'],['refresh','缺口复测'],['refresh_step','复测 + 逐步选择与早停'],['static8','限时预登记']].map(([k,n])=>{let x=part[k];return [n,x[4],fmt(x[6]),fmt(x[5]),x[7],x[8]]})));
+}
+put('rot',Array.from({length:13},(_,i)=>'<option value="'+i+'">'+i+'</option>').join(''));el('rot').value='10';el('rot').onchange=el('scene').onchange=el('ttl').onchange=update;update();
+</script></html>

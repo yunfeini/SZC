@@ -1,0 +1,61 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>连续到达下的多租户协商 · SZC</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f7;color:#183447;font:15px/1.65 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1160px;margin:auto;padding:36px 24px 62px}h1{font-size:clamp(25px,3.3vw,36px);margin:6px 0}h2{font-size:19px;margin:0 0 7px}
+p{margin:7px 0 11px}small,.note{font-size:14px;color:#4a6477}b,a{color:#006959}section{background:#fff;border:1px solid #d8e3e7;border-radius:14px;padding:20px;margin:16px 0}
+.opts,.stats{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.stats{margin:18px 0 4px;align-items:stretch}
+.stats div{border-left:3px solid #067460;background:#eff7f5;padding:10px 16px;flex:1;min-width:170px}.stats strong{display:block;font-size:24px;color:#0b544c}
+select{padding:7px 12px;font:inherit;color:inherit;border:1px solid #acbec9;border-radius:6px;background:white}.scroll{overflow:auto}
+table{border-collapse:collapse;text-align:right;white-space:nowrap;width:100%;font-size:14px}td,th{padding:9px;border-bottom:1px solid #e3e9ed}
+td:first-child,th:first-child{text-align:left}th{font-weight:500;color:#506b7c;background:#f4f7f9}tr:hover,.mark{background:#edf7f4}
+#sentence{padding:12px;background:#e4f3ee;font-size:16px;margin:12px 0}.bars{width:19%}.bars div{height:9px;background:#4184a3;border-radius:2px}
+.mark .bars div{background:#007362}a{margin-right:10px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid section{margin:0;min-width:0}
+.tag{display:inline-block;color:#166754;font-size:13px;background:#e4f3ee;border-radius:5px;padding:3px 7px;margin-bottom:8px}
+@media(max-width:860px){main{padding:18px 10px}.grid{grid-template-columns:1fr}section{padding:14px}.stats{gap:8px}.stats div{min-width:135px}.bars{display:none}}
+</style>
+<main><small>SZC　/　SimGrid 3.24　/　连续提交与跨轮积压</small>
+<h1>换额度、换租户，还是留给下一轮？</h1>
+<p>沿用 PAI 和 HPC2N 的提交时刻、匿名用户。每次提交映射成一个张量函数调用，任务耗时来自实机，资源窗口与过期规则由实验设置。数值按 13 种映射取均值。</p>
+<section>
+<div class="opts"><label>负载　<select id="scenario"><option value="pai60">PAI · 60 秒 / 5 窗</option><option value="pai600">PAI · 600 秒 / 48 窗</option><option value="hpc600">HPC2N · 600 秒 / 5 窗</option><option value="hpc3600">HPC2N · 3600 秒 / 24 窗</option></select></label>
+<label>每轮补充通道秒　<select id="rate"><option>0.5</option><option selected>2</option><option>8</option></select></label>
+<label>优先级　<select id="priority"><option value="fifo">先到先服务</option><option value="fair">历史交付率低者优先</option></select></label></div>
+<div id="stats" class="stats"></div><p id="concurrency" class="note"></p></section>
+<section><h2>整条轨迹最终多交付多少？</h2><div id="sentence"></div>
+<div class="scroll"><table id="policies"></table></div>
+<p class="note">“当轮增加”在该策略自己的队列上与初始菜单比较后求和。“最终增加”与只用初始菜单走完整条轨迹比较。未交付请求有三次调度机会，提前完成未必能减少最终过期。Jain 指数越高表示各租户的交付率越接近。</p>
+<p id="payout"></p></section>
+<div class="grid">
+<section><span class="tag">固定为先到先服务，每轮补充 2 通道秒</span><h2>哪项权限带来交付变化？</h2>
+<div class="scroll"><table id="matrix"></table></div>
+<p id="factor"></p><p class="note">初选和 CPU 预检相同。允许换租户时，可选择首轮以外的应用。换额度仅指给原应用改选其他额度。</p>
+</section>
+<section><span class="tag">固定为先到先服务，每轮补充 2 通道秒</span><h2>缩到四家会漏掉多少？</h2><div id="limit"></div><p class="note">短名单含最多两家初选和两家预先选定的候补，四家均可改选额度。“预排候补”则沿用事先确定的额度与顺序。两者都需要首次全局匹配。</p></section>
+</div>
+<section><span class="tag">固定为全局重选，每轮补充 2 通道秒</span><h2>公平排序能让更多租户受益吗？</h2><div class="scroll"><table id="fairness"></table></div>
+<p class="note">每个租户等权计算平均交付率。受益、受损人数逐一对比同一映射下的先到先服务，不变者未列出。“先期限再交付率”优先处理更早到期的请求，同一到期轮内照顾历史低交付率租户。</p></section>
+<footer><a href="../README.md">实验说明</a><a href="raw.csv">原始并发</a><a href="summary.csv">策略统计</a><a href="controls/factorial.csv">2×2 逐映射结果</a><a href="tenants.csv.gz">租户级结果</a><a href="audit.json">独立复核</a></footer></main>
+<script>
+const D=@@DATA@@,el=k=>document.getElementById(k),f=(x,n=1)=>x.toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:n}),delta=x=>(x>0?'+':'')+f(x);
+const names={menu:'仅初始菜单',direct:'直接试算',stop:'提交侧早停',backup:'预排候补',replan:'全局重选',gate_backup:'按余额启用候补',gate_replan:'按余额启用重选'};
+function table(id,t,body){el(id).innerHTML='<thead><tr>'+t.split('|').map(x=>'<th'+(x==='净增对比'?' class="bars"':'')+'>'+x+'</th>').join('')+'</tr></thead><tbody>'+body.map(r=>'<tr class="'+(r[0]==='全局重选'?'mark':'')+'">'+r.map(x=>'<td'+(String(x).includes('<div')?' class="bars"':'')+'>'+x+'</td>').join('')+'</tr>').join('')+'</tbody>'}
+function draw(){
+ const match=x=>x.source+x.period===el('scenario').value;
+ const all=D.main.filter(match),a=all.filter(x=>x.priority===el('priority').value&&(x.policy==='menu'||x.rate==el('rate').value));
+ const base=a[0],x=a.find(r=>r.policy==='replan'),raw=D.raw.find(r=>r.trace===x.source&&r.seconds===x.period);
+ el('stats').innerHTML=[['提交请求',f(x.submitted,0)],['匿名用户',f(x.users,0)],['原始多用户轮次',f(100*raw.multi/raw.active)+'%'],['含积压的多用户轮次',f(x.multi_pct)+'%']].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('');
+ el('concurrency').innerHTML='分母均为非空轮次。原始到达中单轮最多 '+raw.peak+' 家。仅用初始菜单回放时，平均有 '+f(base.strict)+' 轮任何单问都无增益、至少一对双问有用。';
+ el('sentence').innerHTML='全局重选相对预排候补，最终交付差为 <b>'+delta(x.delta_backup)+'</b>。13 种映射中有 '+x.delta_backup_win+' 胜、'+x.delta_backup_loss+' 负、'+(13-x.delta_backup_win-x.delta_backup_loss)+' 平。';
+ const max=Math.max(...a.map(r=>r.gain),1);
+ table('policies','策略|最终交付|当轮增加|最终增加|净增对比|消耗通道秒|租户均值|Jain',a.map(r=>[names[r.policy],f(r.served),f(r.local_gain),delta(r.gain),'<div style="width:'+Math.max(0,r.gain/max*100)+'%"></div>',f(r.paid),f(r.macro,2)+'%',f(r.jain,4)]));
+ el('payout').innerHTML='全局重选平均有 '+f(x.replaced)+' 轮改变询问对象或额度，按该策略实际队列统计，全局必须联合且成功命中的有 '+f(x.hit)+' 轮。';
+ const g=D.effect.find(match);
+ table('matrix','最终交付|不换租户|允许换租户',[['不改额度',f(g.fixed),f(g.outside)],['允许改额度',f(g.quota),f(g.full)]]);
+ el('factor').innerHTML='固定原租户、只开放改额度，交付差为 <b>'+delta(g.quota_only)+'</b>。在此基础上开放换租户，交付差为 <b>'+delta(g.tenant_after_quota)+'</b>。';
+ el('limit').innerHTML='<p>全局重选交付 <b>'+f(g.full)+'</b>，四家短名单交付 <b>'+f(g.four)+'</b>。</p><p>全局减短名单为 '+delta(g.full_minus_four)+'。按映射逐一比较，全局有 '+g.full_minus_four_win+' 胜、'+g.full_minus_four_loss+' 负、'+(13-g.full_minus_four_win-g.full_minus_four_loss)+' 平。</p>';
+ const v=all.filter(r=>r.policy==='replan'&&r.rate===2),c=D.control.find(r=>match(r)&&r.policy==='replan'&&r.priority==='age');
+ table('fairness','排序方式|最终交付|租户均值|Jain|受益人数|受损人数|响应 P95 上界（秒）',[...v,c].map((r,i)=>[['先到先服务','低交付率优先','先期限再交付率'][i],f(r.served),f(r.macro,2)+'%',f(r.jain,4),f(r.up??r.up_fifo),f(r.down??r.down_fifo),f(r.p95)]));
+}
+for(const k of ['scenario','priority','rate'])el(k).onchange=draw;draw();
+</script></html>

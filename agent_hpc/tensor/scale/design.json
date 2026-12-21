@@ -1,0 +1,19 @@
+{
+  "agents":[4,8,12,16,32,64,128],
+  "seeds":[79301,79302,79303,79304,79305],
+  "per_seed":100,
+  "menus":[2,5],
+  "slots":[0.5,1,2,4,8,16],
+  "quotas":[1023,1792,3327],
+  "deadline":8,
+  "max_asks":2,
+  "split_agents":[4,8,16,32,64,128],
+  "modes":["wide","local","fixed","split"],
+  "protocol":"All submission agents concurrently present their registered shapes and availability. The controller may request extras from up to two distinct submitters. No visible private service data in selection. One reply may serve all identical requests in its submitter, no cross-tenant sharing. Independently drawn queues use the 13 measured task templates. Each group of four submitters contributes 3,2,2,1 requests. Quotas and lengths drawn independently per window.",
+  "wide":"Two requests per agent on average, seven windows per four agents. Random start and uniform end at or after start, matching previous study.",
+  "local":"Same queue as wide. Each eligible interval is capped at seven consecutive windows, preserving its opening.",
+  "fixed":"Same tasks as wide. Seven total windows only, intervals drawn as at four agents.",
+  "split":"128 fixed requests and 112 fixed slots. Four distinct templates, 32 copies each, each block split over N/4 separate authorizations. No cross-authorization reuse. Only the grouping changes.",
+  "primary":"With five menu paths, P(no single increases throughput but a pair does), P(any complementary pair with individually zero gain for those quotas), normalized pair density, and delivered difference versus re-matching greedy. Distinguish latent feasibility from selection. Report cost to select (excluding input parsing) and actual probes. No significance tests on repeated tensor templates.",
+  "model":"After exact enumeration, compare local Qwen 9B using same candidate summaries on a small paired disagreement panel. Do not generalize conditional results to the population."
+}

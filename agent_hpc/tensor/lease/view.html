@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh"><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>条件授权与租户风险 · SZC</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ef;color:#19323b;font:16px/1.65 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1100px,94%);margin:32px auto 60px}section{border:1px solid #d9e1df;border-radius:13px;background:white;padding:18px 24px;margin:18px 0}
+h1,h2,p{margin:5px 0 10px}h1{font-size:clamp(25px,4vw,36px)}h2{font-size:21px}a,b{color:#086458}small,label,footer,.note{font-size:14px;color:#49626a}
+.row,nav{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px}.scroll{overflow-x:auto}
+select{font:inherit;border:1px solid #aac7c3;background:#f4faf8;border-radius:6px;padding:4px;color:#164847}
+table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;font-size:15px}th,td{padding:7px 10px;border-bottom:1px solid #e1ebe9}
+th{background:#f3f7f6;font-size:14px;font-weight:500}td:first-child,th:first-child{text-align:left}.warn{color:#a44521}#point{background:#ecf6f2;padding:11px 15px;border-radius:8px}
+.bar{width:78px;display:inline-block;background:#e7eeec;height:10px;vertical-align:middle;margin-right:8px;text-align:left;border-radius:3px;overflow:hidden}.bar i{display:block;background:#198374;height:100%}
+@media(max-width:720px){section{padding:12px}th,td{padding:7px}.bar{width:42px}nav{justify-content:start}}
+</style>
+<main><header><b>SZC　/　多租户 HPC 函数服务　·　条件授权</b>
+<h1>复用一次授权，谁更早完成？</h1>
+提交侧只授权已核验的函数路径。集群每次启动前重新检查版本、时间和可用资源。先看实机，再用相同服务时间比较风险，最后检查队列中其他用户的等待。</header>
+<section>
+<div class="row"><h2>01　实机交付与真实询问</h2><label>授权轮次 <select id="epoch"><option value="all">全部</option><option value="0">第一轮</option><option value="1">第二轮</option><option value="2">第三轮</option></select></label></div>
+<p class="note">每轮 9 对输入，每对独立运行 4 种协议。A 每批调用 8 次，B 请求一次，版本切换使旧授权失效。</p>
+<div class="scroll"><table><thead><tr><th>协议</th><th>双方按期</th><th>实际插入</th><th>A 新增超期</th><th>A 恢复按期</th><th>询问</th><th>复用</th><th>累计推理 / 秒</th></tr></thead><tbody id="real"></tbody></table></div>
+<p id="point"></p>
+<small>新增与恢复分别按同一输入、同一轮的串行结果计算。不同协议的独立计时包含共享机器上的波动。</small>
+</section>
+<section>
+<div class="row"><h2>02　同一服务轨迹下的风险比较</h2><nav><label>B 估时倍数 <select id="factor"><option>1</option><option>1.15</option><option>1.3</option><option>1.5</option><option>2</option></select></label></nav></div>
+<p class="note">固定 27 条串行执行记录和逐次询问的实测时延。提高 B 的估时倍数会减少可用的插入机会。简单相加的回放忽略执行干扰。</p>
+<div class="scroll"><table><thead><tr><th>协议</th><th>双方按期</th><th>B 估时倍数</th><th>A 新增超期</th><th>超出额度</th><th>询问</th></tr></thead><tbody id="front"></tbody></table></div>
+<small>选择性询问会跳过确定不可能插入的请求。跳过也可能失去为将来准备授权的机会。</small></section>
+<section>
+<div class="row"><h2>03　模型选路径，还是只确认授权？</h2>
+<label>时间假设 <select id="timing"><option value="measured">各自实测</option><option value="paired_max">统一按较慢者计费</option></select></label></div>
+<p class="note">追加 27 对新请求，输入相同，模型分别选最快路径或报告完整许可集合。下表为基于新回复的交付回放。正确数按全部 27 份回复统计。</p>
+<div class="scroll"><table><thead><tr><th>模型任务</th><th>协议</th><th>回复正确</th><th>回放询问</th><th>复用</th><th>双方按期</th></tr></thead><tbody id="split"></tbody></table></div></section>
+<section><div class="row"><h2>04　PAI 的 20,000 个作业</h2><label>对照 <select id="kind"><option value="main">授权范围和有效期</option><option value="delay">纯规则延迟执行</option><option value="shift">循环移动推理耗时</option></select></label></div>
+<p class="note">聚合资源池事件回放。询问耗时来自此前 PAI 请求，模拟中应用侧授权同一套候选选择规则。所有等待变化都相对 FIFO。</p>
+<div class="scroll"><table><thead><tr><th>方案</th><th>模拟询问</th><th>平均周转 / 秒</th><th>等待 P99 / 秒</th><th>等待增加的作业</th><th>多等超 600 秒</th><th>最差增加 / 秒</th></tr></thead><tbody id="queue"></tbody></table></div>
+<small>三组对照共用相同作业。授权期限与轨迹移位属于实验设定。作业优先级重新计算，未替换历史应用的计算路径。</small></section>
+<footer><a href="../README.md">完整报告</a>　<a href="actual.csv">逐次实测</a>　<a href="curves.csv">全部估时倍数</a>　<a href="queue.csv">17 组仿真</a>　<a href="users.csv">租户影响</a></footer>
+</main><script>
+const D=/*PAYLOAD*/;
+const el=id=>document.getElementById(id);
+const label={serial:'串行',fresh:'逐次询问',rule:'纯规则',reuse:'版本内复用',selective:'选择性询问',fifo:'FIFO',shape180:'限资源规格 · 180 秒',tenant180:'按租户 · 180 秒',tenant600:'按租户 · 600 秒',tenant1200:'按租户 · 1200 秒'};
+const td=x=>'<td>'+x+'</td>',risk=x=>'<td class="warn">'+x+'</td>',bar=(x,n)=>'<span class="bar"><i style="width:'+100*x/n+'%"></i></span>'+x+'/'+n;
+function real(){
+ const rows=D.summary.filter(r=>r.epoch===el('epoch').value);
+ el('real').innerHTML=rows.map(r=>'<tr>'+td(label[r.actor])+td(bar(r.both,r.n))+td(r.insert)+risk(r.miss)+td(r.recovered)+td(r.asked)+td(r.hits)+td((+r.paid_s).toFixed(2))+'</tr>').join('');
+ const r=rows.find(x=>x.actor==='reuse');
+ el('point').innerHTML='复用组遇到 <b>'+r.stale+'</b> 次旧版本，其中 <b>'+r.revoked+'</b> 次旧路径已被撤销。每次都重新申请。';
+}
+function front(){
+ const rows=D.curves.filter(r=>r.factor===el('factor').value&&r.actor!=='serial');
+ el('front').innerHTML=rows.map(r=>'<tr>'+td(label[r.actor])+td(bar(r.both,27))+td(r.factor)+risk(r.miss)+risk(r.over)+td(r.asked)+'</tr>').join('');
+}
+function split(){
+ const rows=D['split/replay'].filter(r=>r.clock===el('timing').value);
+ el('split').innerHTML=rows.map(r=>{
+ const c=D['split/accuracy'].find(v=>v.task===r.task&&v.options==='0');
+ return '<tr>'+td(r.task==='direct'?'选择最快路径':'报告完整授权')+td(label[r.policy])+td(c.correct+'/27')+td(r.asked)+td(r.hits)+td(bar(r.both,27))+'</tr>';
+ }).join('');
+}
+function queue(){
+ const mode=el('kind').value;
+ const rows=D.queue.filter((r,i)=>mode==='main'?i<7:mode==='delay'?i<2||i>=7&&i<11:[2,5].includes(i)||i>=11);
+ el('queue').innerHTML=rows.map(r=>{
+ const [k,s]=r.policy.split('_');const name=(label[k]||'规则延迟 '+k.slice(5)+' 秒')+(s?' · 移 '+s+' 批':'');
+ return '<tr>'+td(name)+td(r.requests)+td(Number(r.mean_jct).toFixed(1))+td(r.p99)+td(r.slower)+td(r.over600)+risk(r.worst)+'</tr>'}).join('');
+}
+el('epoch').onchange=real;el('factor').onchange=front;el('timing').onchange=split;split();el('kind').onchange=queue;real();front();queue();
+</script></html>

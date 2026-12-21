@@ -1,0 +1,10 @@
+{
+ "problem":"Double precision screened Poisson, unit-spaced periodic cubic grid, (0.25 I - discrete Laplacian) u = f. Each request solves and checks every field; only the simultaneous batch width changes.",
+ "grids":[[128,128],[144,128],[160,64],[180,128],[192,64],[200,128],[216,64],[224,128],[240,64],[256,128],[288,64],[320,32],[360,32]],
+ "widths":[1,2,4,8,16],"quotas":[1023,1792,3327],"windows":[0.5,1,2,4,8,16],
+ "atol":1e-10,"trials":3,"seed":20261217,
+ "plan":"Largest power-of-two batch up to 16 fitting 8 * n^2 * (n+2) * (3*width+0.5) + 8 MiB. Profile all eligible widths, including the smallest. No plan when the conservative bound exceeds a quota. Only CPU metadata and original registered measurements enter planning.",
+ "service":"Per width warmup on the same transform shape then 3 randomized paired calibration/holdout rounds. The public menu uses the median calibration runtime and maximum calibration peak. The measured holdout never enters admission or matching. Failed held-out execution occupies its slot and remains eligible for the usual retry/expiry rule.",
+ "primary":"PAI 60 seconds, 5 slots, FIFO, recharge 2. Same two 8s preparation lanes, three opportunities and 13 cyclic maps as tensor/stream. Compare the four permission cells and a pre-screened four-tenant pool. Report static compact and multi-width controls. Also show two 600s scenarios and HPC2N 3600s.",
+ "scope":"Grid choice follows memory pilots. Manufactured inputs. No production application identity, no LLM. All compared actions keep mesh, count and output tolerance fixed."
+}

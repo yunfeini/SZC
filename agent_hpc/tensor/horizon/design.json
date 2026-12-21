@@ -1,0 +1,10 @@
+{
+ "primary":"Dynamic measured load, native deadlines, cap 2, verification required by contract only (direct). PAI 60s and HPC2N 600s, 5 slots. Repeat with always-verify as an independent stratum.",
+ "factorial":"Admit first two distinct viable offers in FIFO order or admit all. Cross with one dispatch opportunity or three per request. Joint vs step in every cell. Retain all public edges and the same 128-row queue prefix, choose at most two tenants, 8s per lane, fixed cooldown eight ticks.",
+ "sensitivity":"Admit two by deterministic tick and tenant hash instead of first two. Keep original FIFO tie order among survivors.",
+ "estimand":"G = joint served minus step served. Interaction = (G_all,1 - G_fifo,1) - (G_all,3 - G_fifo,3). Positive means a larger joint advantage from broader access under urgency. Also report component and absolute policy changes.",
+ "identification":"Same arrival trace, time windows, role assignment, service and calibration draws. Dispatch frequency and the number of available offers can respond to the treatment. Two vs all changes access to proposals, not model concurrency. Also score all four selectors with no feedback on the same opportunity set of the all/joint trajectory.",
+ "tracking":"Pair job IDs by arrival. Only joint finishes, only step finishes, both finish at different epochs, and by-tenant losses. Record intervals when pending job IDs diverge after dispatch until they coincide again. Memory and balances may still differ.",
+ "blocks":"13 template rotations x 4 measurement cards x 3 contract splits. Descriptive, correlated replays.",
+ "validation":"Check against the full native dynamic direct and always trajectories in contract, including sequential controls. Audit PAI block 0 with independent subset DP."
+}

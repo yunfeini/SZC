@@ -1,0 +1,54 @@
+{
+  "model": "qwen3.5:9B",
+  "seed": 42,
+  "cases": [
+    "HB/sherman1",
+    "HB/sherman2",
+    "HB/sherman3",
+    "HB/sherman4",
+    "HB/sherman5",
+    "Schmid/thermal1"
+  ],
+  "test_families": [
+    "Schmid"
+  ],
+  "smoke_cases": [
+    "HB/sherman2",
+    "HB/sherman1",
+    "HB/sherman4"
+  ],
+  "repetitions": 3,
+  "opening_s": [
+    0.05,
+    0.5,
+    1.0,
+    2.0,
+    5.0,
+    15.0
+  ],
+  "service_s": [
+    0.01,
+    0.1,
+    1.0,
+    5.0,
+    15.0
+  ],
+  "inference_caps_s": [0.5, 2.0, 5.0],
+  "max_tokens": 128,
+  "max_model_s": 60,
+  "confirmation_s": 0.001,
+  "max_iterations": 1000,
+  "trial_menus": [
+    "cpu",
+    "both"
+  ],
+  "validator": "relative_residual_1e-7",
+  "roles": [
+    "rule",
+    "model"
+  ],
+  "estimated_request_s": {
+    "rule": 0.005,
+    "model": 0.55
+  }
+}

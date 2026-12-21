@@ -1,0 +1,16 @@
+{
+  "tiers_mib":[1023,1792,3327],
+  "slot_lengths":[0.5,1,2,4,8,16],
+  "screen":"Einsum cohort excluding A and any case without a previously measured unsliced path below 10 seconds. Prior public benchmark cases, not unseen inputs.",
+  "seed":426,
+  "epochs":300,
+  "requests":6,
+  "slots":5,
+  "preparation_seconds":[2,8,24],
+  "menus":[2,5],
+  "budgets":[1,2],
+  "primary":{"menu":5,"budget":2,"prep":8},
+  "contract":"Synthetic queue of 6 announced B requests on five protected residual single-GPU windows. Each request used at most once. One job per window; no extension into A. A is outside the residual quota. All windows ready after a common preparation horizon. Menu known from standalone service. A probe pays private graph search + one full calibration. The next fresh execution represents actual service. Distinct probes use separate preparation lanes with the same wall limit. No oracle timing or graphs in selection. Report retrospectively scored additive delivered calls over fixed menu, also for strong baselines and full information.",
+  "risk":"Window overrun of a chosen plan is a failed service and counted separately. Only reserved window feasibility is tested; no lower bound on production wait.",
+  "negative_control":"Report opportunity ceiling under the expanded ten deterministic paths even if all adaptive actions collapse to that menu."
+}

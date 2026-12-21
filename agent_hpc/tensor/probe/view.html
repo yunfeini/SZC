@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>询问的边际价值 · SZC</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ef;color:#173038;font:16px/1.65 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{width:min(1070px,94%);margin:32px auto 50px}section{background:#fff;border:1px solid #d9e1df;border-radius:13px;padding:18px 24px;margin:16px 0}h1,h2,p{margin:6px 0 10px}h1{font-size:clamp(25px,4vw,36px)}h2{font-size:21px}small,footer,.note,label{font-size:14px;color:#49626a}b,a{color:#086458}.row,nav{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}input{accent-color:#086458}label{cursor:pointer}select{background:#f6faf9;color:#164847;border:1px solid #aac7c3;border-radius:6px;padding:4px;font:inherit}table{border-collapse:collapse;text-align:right;white-space:nowrap;font-size:15px;width:100%}.scroll{overflow:auto}td,th{border-bottom:1px solid #e1ebe9;padding:6px 10px}th{background:#f3f7f6;font-size:14px;font-weight:500}th:first-child,td:first-child{text-align:left}#matrix td,#matrix th{text-align:center;padding:4px 6px;font-size:14px}#matrix td:first-child{text-align:left}.on{color:white;background:#147366;font-weight:600}.new{background:#fce4a8;color:#683e09}.none{color:#a5b6b5}.box{padding:12px;background:#edf6f3;border-radius:8px;margin-top:12px}.strong{background:#edf6f3}.late{color:#a44521}#matrix small{font-size:12px}footer{margin-bottom:45px}@media(max-width:720px){section{padding:12px}td,th{padding:6px}nav{justify-content:start}}
+</style>
+<main>
+<b>SZC　/　HPC 函数服务　·　付费试算</b>
+<h1>问两家，何时能比只问一家多交付？</h1>
+每次向应用请求一条适合目标显存的收缩路径，再用完整试算验证。调度器只能把任务放入容量与时长都足够的窗口。
+<section>
+<div class="row"><h2>01　复用实验第 18 组</h2>
+<nav><label><input id="p" type="checkbox" checked>请求 P · 1023 MiB</label><label><input id="q" type="checkbox" checked>请求 Q · 3327 MiB</label></nav></div>
+<p class="note">8 个任务，7 个窗口，每个窗口只执行一个任务。表头为窗口编号、显存 MiB 与时长秒。深绿为实际选择，圆点为其他可用窗口，星号表示由新计划增加。</p>
+<div class="scroll"><table id="matrix"></table></div>
+<div id="explain" class="box"></div>
+<small>这是合成队列中的实测耗时回放。可分别取消勾选，观察哪些任务失去可行位置。P 与 Q 表示两个租户，同行首列的数字为任务编号。</small></section>
+<section><div class="row"><h2>02　同一案例的两卡复测</h2><label>准备上限 <select id="time"><option>4</option><option selected>8</option><option>16</option></select> 秒</label></div>
+<div class="scroll"><table><thead><tr><th>轮次</th><th>P 就绪 / 秒</th><th>Q 就绪 / 秒</th><th>原菜单</th><th>等齐后交付</th><th>按时取得后交付</th></tr></thead><tbody id="real"></tbody></table></div>
+<p class="note">两卡实算并核对结果，服务步骤在单卡逐次重测。准备期限按真实就绪时间重判，窗口与到达由实验设定。单份回复排程若与原菜单相同，复用该轮原菜单计时。</p></section>
+<section>
+<h2>03　300 组独立抽取的队列，共用 13 个输入</h2>
+<nav><label>可用窗口 <select id="scope"><option value="interval">连续子区间</option><option value="all">全部</option></select></label><label>初始路径数 <select id="menu"><option>2</option><option selected>5</option></select></label><label>准备上限 <select id="prep"><option>2</option><option selected>8</option><option>24</option></select> 秒</label><label>最多询问 <select id="budget"><option>1</option><option selected>2</option></select> 家</label></nav>
+<p class="note">每组 6 个请求、5 个窗口。各策略面对同一批队列。累计试算列为按上限截断的搜索和校准时间，可并行。</p>
+<div class="scroll"><table><thead><tr><th>策略</th><th>询问</th><th>超时</th><th>累计试算 / 秒</th><th>交付</th><th>较原菜单新增</th></tr></thead><tbody id="grid"></tbody></table></div>
+<p class="note" id="limit"></p></section>
+<section><div class="row"><h2>04　500 组允许同版本复用的队列</h2><label>初始路径数 <select id="many"><option>2</option><option selected>5</option></select></label></div>
+<div class="scroll"><table><thead><tr><th>策略</th><th>询问</th><th>预计新增</th><th>累计试算 / 秒</th><th>交付</th></tr></thead><tbody id="repeat"></tbody></table></div>
+<p class="note">每组 4 家租户、8 个请求、7 个窗口。最多询问两家，准备时间 8 秒。没有将队列数量当作独立应用样本量。</p></section>
+<footer><a href="../README.md">完整报告</a>　<a href="paths.csv">路径核验</a>　<a href="results.csv">所有设置</a>　<a href="limits.csv">复用上限</a>　<a href="witness/results.csv">两卡复测</a></footer>
+</main><script>
+const D=/*DATA*/;
+const el=k=>document.getElementById(k), td=x=>'<td>'+x+'</td>', fix=x=>Number(x).toFixed(2);
+const names={static:'已登记菜单',g00:'单独计数 · 最紧配额',g01:'单独计数 · 自选配额',g10:'联合匹配 · 最紧配额',g11:'联合匹配 · 自选配额',greedy:'逐步匹配',greedy_stop:'逐步匹配并停止',stop:'联合匹配并停止',first:'按请求顺序',random:'随机',unmatched:'未分配任务优先',free_slot:'仅未分配任务与空位',rank_once:'单次增益排序',separate:'单次增益排序',joint:'联合匹配并停止',frequency:'复用次数优先',edges:'单独计数'};
+function matrix(){
+ const m=+el('p').checked+2*el('q').checked,v=D.views[m],w=D.case;
+ el('matrix').innerHTML='<tr><th>任务</th>'+w.slots.map(([q,d],j)=>'<th>W'+j+'<br><small>'+q+' / '+d+'</small></th>').join('')+'</tr>'+w.owner.map((u,i)=>'<tr>'+td(['P','R','Q','S'][u]+i)+w.slots.map((s,j)=>{
+ const possible=v.allowed[i]&(1<<j), extra=possible&&!(D.views[0].allowed[i]&(1<<j)), placed=v.picked[j]===i;
+ return '<td class="'+(placed?'on':extra?'new':possible?'':'none')+'">'+(placed?'已选':possible?'●':'–')+(extra?'*':'')+'</td>';
+ }).join('')+'</tr>').join('');
+ el('explain').innerHTML='本次交付 <b>'+v.done+' / 8</b>　四种条件下，原菜单、仅 P、仅 Q、两者都问分别为 <b>'+D.views.map(x=>x.done).join('、')+'</b>。';
+}
+function actual(){
+ const t=el('time').value;
+ el('real').innerHTML=D.real.filter(r=>r.limit===t).map(r=>'<tr>'+td(+r.rep+1)+[r.first,r.second].map(x=>'<td class="'+(+x>+t?'late':'')+'">'+fix(x)+'</td>').join('')+td(r.base)+td(r.both_unlimited)+td(r.by_limit)+'</tr>').join('');
+}
+function table(){
+ const a=D.results.filter(r=>r.scenario===el('scope').value&&r.menu===el('menu').value&&r.prep===el('prep').value&&r.budget===el('budget').value);
+ el('grid').innerHTML=a.map(r=>'<tr class="'+(r.actor==='stop'?'strong':'')+'">'+[names[r.actor],r.asks,r.expired,fix(r.paid),r.done,r.net].map(td).join('')+'</tr>').join('');
+ el('limit').innerHTML='若预知实测耗时，原菜单最多交付 '+a[0].menu_upper+' 个请求。加入同预算询问后最多交付 '+a[0].upper+' 个。';
+}
+function grouped(){
+ el('repeat').innerHTML=D.groups.filter(r=>r.menu===el('many').value).map(r=>'<tr>'+[names[r.actor==='greedy'?'greedy_stop':r.actor],r.asks,r.pred,fix(r.seconds),r.done].map(td).join('')+'</tr>').join('');
+}
+el('p').onchange=el('q').onchange=matrix;el('time').onchange=actual;el('many').onchange=grouped;
+for(const k of ['scope','menu','prep','budget'])el(k).onchange=table;
+matrix();actual();table();grouped();
+</script></html>

@@ -1,0 +1,9 @@
+{
+ "primary": {"mode":"local","n":128,"menu":5,"deadline":8,"seeds":[79301,79302,79303,79304,79305],"queries":2,"lanes":2},
+ "modes":["local","wide"], "agents":[16,32,64,128],"menus":[5,2],
+ "trials":3, "random_seed":231190,
+ "protocol":"For each public candidate enabled in either menu, time the same CPU planning rule, then one GPU slice and the remainder without redoing the first. Independent historical service run for acceptance. Registered hashes incur only search. Same two prep lanes from time zero. A first round can check at most two distinct tenants. Wait for both before revised decisions. At most two final authorizations, including uninspected fallbacks, on the same lanes. All work charged, including rejected prechecks and late replies. An inspected reply is reused only by its original tenant and quota.",
+ "objectives":"Per 500 paired batches report gain over original menu, total lane seconds, expired attempts, strict opportunities and hit counts. Compare direct greedy and joint with two-stage greedy and joint. Check equal aggregate cost by thinning the costlier policy uniformly in expectation. Do not mix queues or repeated plans as independent samples.",
+ "forecasts":"CPU stage removes no-plan and duplicate results; operation forecast uses ratio to same-root unsliced run, peak proxy 3 times largest. Slice stage uses first slice duration times slice count and first slice peak. The two-step planner re-solves with remaining wall time and permits untouched options. Probe list drawn by matching before any nonpublic information.",
+ "sensitivity":"Separate a no-plan/duplicate-only variant, and evaluate effects of preparation horizon, round-trip delay and serialized lane charges. No new model training. No real cluster traffic."
+}

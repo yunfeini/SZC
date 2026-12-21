@@ -1,0 +1,11 @@
+{
+ "A":["qc_circuits-42","qc_circuits-2","qc_circuits-7","qc_circuits-35"],
+ "B":["qc_maxcut_n28_r3_p3","qc_circuit_n53_m12_s2_e8_pABCDCDAB_simplified","qc_maxcut_n25_r4_p4"],
+ "batch":6,"seeds":[71,72,73],"reps":3,"cap_mib":4096,
+ "modes":["serial","gap","share"],
+ "slack":[0.10,0.25,0.5,1.0],"deadline_fraction":[0.5,0.75,1.0,1.25],
+ "primary":[0.25,0.75],
+ "contract":"After A's first nonpreemptible call B may run in a gap or on a second stream, or wait until all six A calls finish. Fixed service paths are locally calibrated; B's compact path may use the private tensor graph. Both contracts are anchored to six times A's historical single-call median from common isolated profiles, before mixed execution. The A bound is a soft experimental deadline, not a hard runtime guarantee.",
+ "endpoint":"Both A and B validated within the 4096 MiB incremental tensor pool and their deadlines. Also report A misses, B hits, makespan, total JCT, and paired A delays against serial. Conditions repeat observations and are not independent.",
+ "calibration":"Real single calls first. Freeze before mixed trials. Candidate cohort chosen from the prior tensor pilot. This is not an unseen benchmark. No pair runtime enters cold policies."
+}

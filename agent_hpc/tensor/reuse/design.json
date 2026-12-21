@@ -1,0 +1,13 @@
+{
+ "primary": ["pai",60,5],
+ "mapping": "As in stream. Stable tenant, tensor and hardware. No sharing across tenants. Fixed duration in elapsed dispatch periods AFTER the producing tick. No renewal on reads. -1 means no expiry for this trace only.",
+ "durations": [0,1,8,64,-1],
+ "arms": ["stop","fixed","replan","step_stop","step_replan"],
+ "hint": "Added after PAI rotation 0 pilot. At nonzero lifetimes, hint and hint_stop remember paid CPU predicted masks and remaining durations for fresh proposals. No CPU time discount on retries.",
+ "extra": ["four","quota","outside","positive"],
+ "extra_durations": [0,-1],
+ "negative": "Only certified absence or duplicate after paid CPU. No reuse of timeouts, predictions, unused plans or outcomes of unasked probes.",
+ "static": "Discover all quota requests in the existing five-item public catalog with positive predicted masks. Use prior independent profile cost and peak, verify separately against service. Compare the eight-second per-offer cap against off-clock registration without that cap. Bill discovery once per tenant and keep it separate from online channels.",
+ "followup": "Post hoc after the 43-arm replay. Repeat static8 using each of three negotiation calibrations. For unlimited leases allow paid refresh only on the remaining CPU-predicted edges, keep previous positive mask and union completed new edges. Compare replan, stop and greedy stop.",
+ "contrast": "Within each duration compare permission, joint choice and cost. Treat 13 rotations as paired sensitivity. Each queue evolves independently. No claimed production TTL."
+}

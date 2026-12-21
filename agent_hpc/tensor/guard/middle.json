@@ -1,0 +1,10 @@
+{
+  "seed": 1182,
+  "repeats": [12],
+  "actors": ["serial","gate","one","model"],
+  "pairs": 12,
+  "A_slack": 0.25,
+  "B_fraction": 0.75,
+  "purpose": "Exploratory follow-up after the first online trials. Keep first-boundary launch and per-boundary ledger recheck. Remove only the second (HPC) model request from the B-first protocol. Test an intermediate batch length on all pairs. The gate assumes stated fastest service. One trial per cell. No re-estimation from mixed runs.",
+  "endpoint": "Number of early commits, both valid by fixed deadlines, and paired new A misses. Include expired and rejected requests. Do not merge these observations with the original 6 and 18 batches."
+}

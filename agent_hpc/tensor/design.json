@@ -1,0 +1,12 @@
+{
+ "dataset":"Einsum Benchmark, Zenodo 11477304, all 32 qc_ members",
+ "criteria":"scalar output, at most 4000 operands, published log2(max size) <=27 and log10(flops) <=11.5 on both paths",
+ "exploratory":"qc_circuits-42 and qc_circuits-8 were piloted before defining the cohort. qc_circuits-42 is A only. Public example qc_qft_27 is outside the scalar cohort.",
+ "anchor":"qc_circuits-42","pool_mib":4096,"a_modes":["size1","size4"],
+ "fixed":["size1","work1","size2","size4","size8"],
+ "deadlines":[0.5,1,2,5,10,30],"rtol":{"complex64":0.0001,"complex128":1e-8},
+ "model":"qwen3.5:9B","roles":["model"],"seed":42,"max_tokens":64,"max_model_s":60,
+ "protocol":"A's peak obtained by executing its reserved plan. Each B receives the residual assigned by cluster callback (live), or residual forecast assuming A size4 (masked), with independent calls in random order. Both responses must fit the actual residual. Score incremental GPU tensor bytes over resident inputs. Charge B's planner plus full execution. A rehearsals shared, not charged as concurrent service. This is a resource contract experiment.",
+ "plans":"Size or work root, slice with target largest intermediate equivalent to one third (normal) or one fifth (safe) of offered bytes. Up to 16 slices. Rule chooses least estimated operations, ties by slices, largest tensor and identifier. No actual B peak, time, checksum or outcome in prompts. Closure by independent peak and benchmark complex scalar check.",
+ "static_bound":"Compare to coverage union of pre-executed baselines, ignoring their selection time. These are optimistic hindsight counts."
+}

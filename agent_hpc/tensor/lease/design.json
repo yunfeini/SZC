@@ -1,0 +1,12 @@
+{
+ "A":["qc_circuits-1","qc_circuits-8","qc_circuits-14"],
+ "B":["qc_circuit_n49_m14_s9_e6_pEFGH_simplified","qc_circuit_n53_m12_s2_e8_pABCDCDAB_simplified","qc_maxcut_n25_r4_p4"],
+ "epochs":[86,87,88],
+ "access":[["size","work"],["size"],["work"]],
+ "actors":["serial","rule","fresh","reuse"],
+ "n":8,"slack":[0.10,0.25,0.50],"due":0.75,"cap_mib":4096,"reps":3,
+ "risk":"Primary: count individual A misses added relative to the paired serial execution. Also report actual time ceded (B execution exceeds A authorized slack), recoveries and joint deliveries. Replay on the common serial trace with identical service and approval costs. Sweep a uniform service inflation of 1,1.15,1.3,1.5,2 plus no insert. Report descriptive equal-risk frontiers only, never refit the online policy.",
+ "factor":[1,1.15,1.3,1.5,2],
+ "protocol":"One registered B path per version. Rotate permissions for each B, independently balance A slack across epochs per pair. No authorization cached before the first use. Issue after first call; never wait for the HTTP result before delivering B after A. Reuse only verified path and version within each B family. No cached deadline or stale resource margin. Serial and direct rule have the same B permissions and timing. All actors are run separately with randomized within-pair order; no hard deadline guarantee.",
+ "scope":"Exploratory, planned before this run. All A inputs new to guard, all prior public standalone calibration inputs. Same case may appear three times per epoch. Remain within the prior allocator contract and original numerical tolerances."
+}

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>协商能赶上函数边界吗？ · SZC 实机实验</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ef;color:#173038;font:16px/1.65 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{width:min(1070px,94%);margin:30px auto 56px}small,footer,.sub{font-size:14px;color:#49626a}h1,h2,p{margin:6px 0 12px}h1{font-size:clamp(24px,4vw,38px);line-height:1.3}h2{font-size:21px}header{padding:8px 4px}b,a{color:#086458}header b{letter-spacing:.08em;font-size:14px}section{background:#fff;border:1px solid #d9e1df;border-radius:13px;padding:18px 24px;margin:15px 0}.row,nav{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px}select{background:#f6faf9;color:#164847;border:1px solid #aac7c3;border-radius:6px;padding:5px;font:inherit;font-size:15px;max-width:100%}label{margin-left:6px;font-size:15px}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:15px}th,td{padding:7px 10px;border-bottom:1px solid #e1ebe9}th{font-size:14px;color:#49626a;background:#f3f7f6;font-weight:500}td:first-child,th:first-child{text-align:left}.loss{color:#a44521}.bar{display:inline-block;width:78px;vertical-align:middle;background:#e7eeec;border-radius:3px;height:9px;margin-right:9px;text-align:left;overflow:hidden}.bar i{display:block;height:100%;background:#198374}.hot{background:#fffaec}#detail{background:#f0f7f5;padding:13px 16px;margin-top:12px;border-radius:8px;font-size:15px;overflow-wrap:anywhere}#detail .bar{width:40%;max-width:410px;margin-left:15px;height:11px}#detail strong{display:inline-block;width:122px;font-weight:500}#detail p{margin:2px 0 7px}footer{padding:0 5px}@media(max-width:700px){section{padding:12px}th,td{padding:7px}.bar{width:36px}#detail .bar{width:28%}#detail{padding:8px}label{margin:0}nav{justify-content:start}}
+</style>
+<main>
+<header><b>SZC　/　多租户 HPC 函数服务　·　RTX 4090 实测</b>
+<h1>协商能赶上函数边界吗？</h1>租户 A 连续执行多次张量收缩。租户 B 有一次短任务，可在两次 A 调用之间独占运行。双方从批次开始计时。</header>
+<section>
+<div class="row"><h2>01　提前服务 B 的代价</h2>
+<nav><label>A 额外时间 <select id="slack"><option value="0.1">10%</option><option value="0.25" selected>25%</option><option value="0.5">50%</option><option value="1">100%</option></select></label>
+<label>B 期限 <select id="deadline"><option value="0.5">50%</option><option value="0.75" selected>75%</option><option value="1">100%</option><option value="1.25">125%</option></select></label></nav></div>
+<p class="sub">每行 36 组，12 对输入各重复 3 轮。以 A 单次校准中位数的 6 倍为基准。切换期限复用同一批记录。</p>
+<div class="scroll"><table><thead><tr><th>动作或策略</th><th>双方按期</th><th>A 按期</th><th>B 按期</th><th>A 新增超期</th><th>A 恢复按期</th><th>平均总周转</th></tr></thead><tbody id="sweep"></tbody></table></div>
+<p id="delta"></p><small>前三行为物理动作。回放只在串行和插入中选择。新增和恢复均与同一轮同一对输入的串行实测比较。事后上限允许预知结果。</small>
+</section>
+<section>
+<div class="row"><h2>02　在线决策与实际交付</h2>
+<label>A 调用次数 <select id="batch"><option>6</option><option selected>12</option><option>18</option></select></label></div>
+<p class="sub">固定 A 额外 25%、B 期限 75%。每个组合运行一次，18 次批次只测了 4 对输入。两阶段负载不同。</p>
+<div class="scroll"><table><thead><tr><th>在线协议</th><th>实际插入</th><th>双方按期</th><th>A 按期</th><th>B 按期</th><th>A 新增超期</th><th>平均总周转</th></tr></thead><tbody id="live"></tbody></table></div>
+<div class="row" style="margin-top:16px"><b>单次协商时间线</b><select id="trace" aria-label="选择协商记录"></select></div>
+<div id="detail"></div>
+</section>
+<section>
+<div class="row"><h2>03　双方信息能改变多少次交付？</h2>
+<nav><label>B 期限 <select id="limit"><option value="0.5">50%</option><option value="0.75" selected>75%</option><option value="1">100%</option><option value="1.25">125%</option></select></label>
+<label>事后允许 A 新增超期 <select id="cap"><option>0</option><option>5</option><option>10</option><option>144</option></select></label></nav></div>
+<p class="sub">36 组记录分别套用 4 档 A 授权，合计 144 个合同条件。动作限串行和插入。左列事后择优，右侧每次留一轮检验，训练时始终要求零新增超期。</p>
+<div class="scroll"><table><thead><tr><th>额外可见信息</th><th>可区分组数</th><th>事后双方按期上限</th><th>留轮双方按期</th><th>留轮 A 新增超期</th></tr></thead><tbody id="front"></tbody></table></div>
+<p id="comparison"></p><small>两列策略承担的实际风险可能不同。留轮结果合计三个测试轮，输入曾在训练轮出现。信息组更细时，供每组学习的历史记录更少。</small>
+</section>
+<footer>计时单位为秒。总周转为两位租户完成时间之和。协商过期后仍保留推理成本。时间线只显示实际观察到的边界，成功插入后停止检查。<br>
+<a href="contracts.csv">合同上限</a>　<a href="holdout.csv">留轮检验</a>　<a href="primary.csv">主期限表</a>　<a href="information.csv">信息消融</a>　<a href="online/windows.csv">6 与 18 次记录</a>　<a href="middle/windows.csv">12 次记录</a>　<a href="../README.md">实验说明</a></footer>
+</main>
+<script>
+const D=/*DATA*/;
+const names={serial:'等待 A 完成',gap:'首个边界插入',share:'双流并发',g11:'按预算回放', 'reserve_1.15':'预留 15% 回放', gate:'规则复核',model:'B 模型 + 集群模型',one:'B 模型 + 规则复核'};
+const el=id=>document.getElementById(id), fix=x=>Number(x).toFixed(3);
+const bar=(v,n)=>'<span class="bar"><i style="width:'+100*v/n+'%"></i></span>';
+function draw(){
+ const byId=id=>D.grid.find(r=>+r.slack===+el('slack').value&&+r.deadline===+el('deadline').value&&r.controller===id);
+ el('sweep').innerHTML=['serial','gap','share','g11','reserve_1.15'].map(id=>{
+ let r=byId(id);
+ return '<tr><td>'+names[id]+'</td><td>'+bar(r.both,r.n)+r.both+'</td><td>'+r.A+'</td><td>'+r.B+'</td><td class="loss">'+r.new_miss+'</td><td>'+r.recovered+'</td><td>'+fix(r.mean_total)+'</td></tr>'}).join('');
+ el('delta').innerHTML='事后逐组择优时，串行或插入可让 <b>'+byId('oracle2').both+'/36</b> 组双方按期。再允许双流并发可多覆盖 <b>'+(byId('oracle3').both-byId('oracle2').both)+'</b> 组。';
+}
+function live(){
+ const n=el('batch').value;
+ el('live').innerHTML=D.outcomes.filter(r=>r.batch===n).map(r=>'<tr><td>'+names[r.actor]+'</td><td>'+r.insert+'</td><td>'+bar(r.both,r.n)+r.both+'/'+r.n+'</td><td>'+r.A+'</td><td>'+r.B+'</td><td class="loss">'+r.new_miss+'</td><td>'+fix(r.mean_total)+'</td></tr>').join('');
+ const ids=D.windows.map((r,i)=>i).filter(i=>D.windows[i].n===n).sort((i,j)=>+D.windows[j].insert-D.windows[i].insert||D.windows[i].index-D.windows[j].index);
+ el('trace').innerHTML=ids.map(i=>'<option value="'+i+'">#'+D.windows[i].index+' · '+names[D.windows[i].actor]+'</option>').join('');
+ el('trace').value=ids[0];detail();
+}
+function detail(){
+ const r=D.windows[el('trace').value],items=[['首次检查',r.first_s],['B 回复',r.b_done_s],['决策就绪',r.ready_s],['末次可行边界',r.latest_observed_s],['B 开始',r.b_start_s],['B 完成',r.b_end_s],['A 完成',r.a_end_s]];
+ const max=Math.max(...items.map(x=>+x[1]));
+ const why={expired:'复核结束前未收到完整决策',insert:'已插入',recheck:'授权后预算不足',rejected:'回复未获准'};
+ el('detail').innerHTML='<p><b>'+why[r.why]+'</b>　'+D.names[r.index].join(' × ')+'</p>'+items.map(([k,v])=>'<div><strong>'+k+'</strong>'+(v===''?'未观测到':bar(v,max)+fix(v))+'</div>').join('')+'<small>B 选择 '+r.b_path+'（'+(+r.b_valid?'符合规则':'偏离规则')+'）　集群 '+(r.hpc||'本地规则')+'　已观察到 '+r.feasible_count+' 个预算可行边界</small>';
+}
+function limits(){
+ const d=+el('limit').value, r=D.bounds.find(x=>+x.deadline===d&&x.cap===el('cap').value);
+ const roles={'00':'均隐藏','01':'B 路径耗时','10':'A 授权额度','11':'双方信息'};
+ el('front').innerHTML=['00','01','10','11'].map(k=>{
+  const group=D.held.filter(x=>+x.deadline===d&&x.A+x.B===k);
+  const sum=field=>group.reduce((a,x)=>a+Number(x[field]),0);
+  return '<tr><td>'+roles[k]+'</td><td>'+r['groups'+k]+'</td><td>'+bar(r['v'+k],144)+r['v'+k]+'</td><td>'+sum('both')+'</td><td class="loss">'+sum('new_miss')+'</td></tr>';
+ }).join('');
+ el('comparison').innerHTML='相同风险限制下，双方信息的事后上限比最佳单侧多 <b>'+r.joint_minus_best_single+'</b> 个条件。';
+}
+el('limit').onchange=el('cap').onchange=limits;limits();
+el('slack').onchange=el('deadline').onchange=draw;el('batch').onchange=live;el('trace').onchange=detail;draw();live();
+</script>
+</html>

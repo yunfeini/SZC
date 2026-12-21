@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SZC | 询问范围与派发机会</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f5f1;color:#19373d;margin:0;font:15px/1.6 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1100px;margin:auto;padding:26px 22px}header,.flex{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}header{font-weight:650;padding:8px 0 14px;border-bottom:1px solid #c3d1cd}a{color:#13605c;text-underline-offset:4px}h1{font-size:clamp(25px,4vw,38px);margin:16px 0 0;letter-spacing:-.03em}
+h2{font-size:19px;margin:0 0 10px}p{margin:5px 0 13px}small,footer,.note{font-size:13px;color:#4d666c}
+section{margin:16px 0;background:white;padding:22px;border-radius:13px;border:1px solid #d5ded9}
+select{font:inherit;background:#fff;color:#19373d;border:1px solid #92aaa7;padding:6px 10px;border-radius:6px;cursor:pointer}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{text-align:right;padding:8px 11px;border-bottom:1px solid #e3e9e6}td:first-child,th:first-child{text-align:left}th{font-size:13px;background:#eef3f1}tr.on{background:#e0f3ec;color:#065e53;font-weight:650}tr.ref{background:#f9f1df}
+.grid{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;margin:14px 0}.panel{padding:16px;background:#eef5f2;border-radius:9px}.panel strong{display:block;font-size:27px;color:#076651}.note{margin:11px 0 0}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.card{background:#f3f6f6;border-radius:8px;padding:15px}.card b{display:block;margin-bottom:8px}.track{margin:8px 0;display:grid;grid-template-columns:3em 1fr 4em;align-items:center;gap:6px;font-size:13px}.track span{position:relative;background:#dbe5e2;display:block;height:12px}.track i{display:block;background:#188675;height:100%}.track u{position:absolute;top:-3px;height:18px;width:2px;background:#16353b}.track em{text-align:right;font-style:normal}#tag{color:#974b20}
+@media(max-width:780px){main{padding:14px 10px}section{padding:14px}.grid,.cards{grid-template-columns:1fr}td,th{padding:6px}.flex{gap:7px}select{max-width:100%}}
+.hero{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:17px}
+.hero strong{font-size:32px}.highlight{background:#183c40;color:#e4f7f1}.highlight strong{color:#a6f1cc}.highlight small{color:#d4eae5}
+.chart{display:flex;gap:8px;align-items:stretch;height:148px;margin-top:5px}.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;line-height:1.35;font-size:12px}.col i{width:80%;min-height:1px;margin:3px 0}.col span{border-top:1px solid #b7c7c4;display:block;text-align:center;width:100%;padding:3px 0}
+.full{border-top:1px solid #d6dedc;padding-top:14px;margin-top:14px}.panel p{margin:5px 0}.stripe{display:flex;height:8px;width:100%;background:#dbebe6;margin:9px 0}.stripe i{background:#118371}
+#stage{font-variant-numeric:tabular-nums}input[type=range]{width:min(55%,320px);accent-color:#147661;vertical-align:middle}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.panel{padding:13px}.hero strong{font-size:25px}}
+</style>
+<body><main>
+<header><span>SZC　/　多租户 HPC 函数服务</span><a href="../../contract/evidence/explore.html">上轮合同实验 ↗</a></header>
+<h1>越接近到期，越值得扩大询问范围吗？</h1>
+<p>每轮最多问两家。只改变可供选择的租户范围和请求获得派发的机会，比较联合与逐步选择。</p>
+<div class="flex">
+<label>队列　<select id="source"><option value="pai">PAI · 60 秒</option><option value="hpc">HPC2N · 600 秒</option></select></label>
+<label>验证　<select id="policy"><option value="direct">按合同要求</option><option value="always">所有新增路径</option></select></label>
+<label>限制范围时　<select id="restricted"><option value="fifo">取队首两家</option><option value="hash">按哈希抽两家</option></select></label>
+</div>
+<div id="stats" class="hero"></div>
+<section>
+<h2>扩大候选范围，联合比逐步多获得多少交付？</h2>
+<p>每格是整条轨迹上联合减逐步的平均交付数。正值表示联合完成更多请求。</p>
+<div class="scroll"><table id="matrix"></table></div>
+<div class="grid">
+<div><b>156 个配对的交互量分布</b><div id="hist" class="chart"></div><small>横轴为一次机会的增量减三次机会的增量，柱高为配对数。</small></div>
+<div class="panel" id="explain"></div>
+</div>
+<p class="note">每组共用 13 种任务映射、4 张卡的计时数据和 3 次合同轮换。它们重复使用同一份测量，不能视为 156 份独立样本。</p>
+</section>
+<section>
+<div class="flex"><h2>从候选组合追踪到最终交付</h2><label>派发机会　<select id="chances"><option value="3">三次</option><option value="1">一次</option></select></label></div>
+<div class="scroll"><table id="detail"></table></div>
+<p id="pool" class="note"></p>
+<div class="grid"><div class="panel" id="state"></div><div class="panel" id="jobs"></div></div>
+<p class="note">预计匹配差在同一队列上计算，不读取校准结果。最终差按两条完整轨迹的请求编号计算。一个请求在两边都交付时，单独统计提前或推迟派发。</p>
+<h2 class="full">更简单的选择规则能做到什么？</h2>
+<div class="scroll"><table id="gate"></table></div>
+<p class="note">四种规则都看全部候选。两条补充规则先做逐步选择，仅在找不到正增益单家时再检查组合。第一条只检查恰好两家时唯一的组合，第二条可搜索任意两家。验证成本为占用的准备通道秒。</p>
+</section>
+<section>
+<h2>同一个请求，一次机会避免过期，三次机会提前完成</h2>
+<p>固定案例来自 PAI、全部先验证、全部候选、GPU 0、映射与轮换 0。与上方筛选独立。第 3827 轮两家候选各自都不能增加匹配，一起询问让第 19579 号请求获得了窗口。</p>
+<label>派发轮　<input id="tick" type="range" min="3827" max="3830" value="3827">　<b id="now"></b></label>
+<div id="stage" class="grid"></div>
+<div class="scroll"><table id="witness"></table></div>
+<p class="note">案例中两种期限在第 3827 轮看到相同的两家候选。该例说明派发机会影响新增交付能否保留，无法解释扩大候选范围的效果。</p>
+</section>
+<footer>SimGrid 连续回放 · 原窗口 · 中段加压 · 5 个窗口 · 限额组每户两次失败额度。到达来自历史队列，模板、合同和窗口由实验设定。复用既有 4090 计时数据。<br>
+<a href="summary.csv">主实验</a>　<a href="effects.csv">交互量</a>　<a href="baseline.csv">补充规则</a>　<a href="changes.csv.gz">请求变动</a>　<a href="audit.csv">独立复核</a>　<a href="witness.csv">四轮明细</a></footer>
+</main>
+<script>
+const data=__DATA__,el=id=>document.getElementById(id);
+const fmt=(v,n=2)=>(+v).toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:n}),d=(v,n=3)=>(+v>0?'+':'')+fmt(v,n);
+const table=(cols,rows)=>'<thead><tr>'+cols.map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+rows.map(([cl,...cells])=>'<tr class="'+cl+'">'+cells.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody>';
+const card=(label,value,note,cl='')=>'<div class="panel '+cl+'">'+label+'<strong>'+value+'</strong><small>'+note+'</small></div>';
+function update(){
+ const r=el('restricted').value,h=el('chances').value,label=r==='fifo'?'队首两家':'哈希两家';
+ const select=key=>data[key].filter(x=>x.source===el('source').value&&x.policy===el('policy').value&&(!x.restricted||x.restricted===r));
+ const eff=k=>select('effects').find(x=>x.contrast===k),s=(t,m)=>select('summary').find(x=>x.chances===t&&x.access===m);
+ const a=eff('1'),b=eff('3'),z=eff('interaction'),q=s(h,'all'),l=s(h,r);
+ el('stats').innerHTML=card('一次机会 · 扩大范围的增量',d(a.served),'联合优势变化 / 项')+card('三次机会 · 扩大范围的增量',d(b.served),'联合优势变化 / 项')+card('交互量 · 一次减三次',d(z.served),+z.served>0?'更紧期限下增量较大':+z.served<0?'更多机会下增量较大':'两个期限的增量相同','highlight');
+ el('matrix').innerHTML=table(['每个请求',label,'全部候选','扩大范围的增量','联合自身交付变化','逐步自身交付变化'],['1','3'].map(t=>[h===t?'on':'',t+' 次机会',d(s(t,r).served),d(s(t,'all').served),d(eff(t).served),d(eff(t).joint_served),d(eff(t).step_served)]));
+ const vals=select('hist'),mx=Math.max(...vals.map(x=>+x.count)),cols=[];
+ for(let i=Math.min(-1,+vals[0].value);i<=Math.max(1,+vals[vals.length-1].value);i++){
+ let n=+(vals.find(x=>+x.value===i)?.count||0);
+ cols.push('<div class="col">'+n+'<i style="height:'+90*n/mx+'px;background:'+(i<0?'#b76333':i>0?'#118371':'#8ba29e')+'"></i><span>'+d(i,0)+'</span></div>');
+ }
+ el('hist').innerHTML=cols.join('');
+ el('explain').innerHTML='更紧期限下，扩大候选范围的增量<strong>'+z.win+' 组更大</strong><p>'+z.tie+' 组相同，'+z.loss+' 组更小。</p><small>交互量为正才支持“紧迫期限会放大联合优势”。候选范围变化也可能让逐步策略受益。</small>';
+ el('detail').innerHTML=table(['候选范围','候选超过两家轮数','可见配对总数','互补轮数','仅联合交付','仅逐步交付','净交付差'],[[label,l],['全部候选',q]].map(([name,x])=>[x===q?'on':'',name,fmt(x.competitive),fmt(x.visible_pairs),fmt(x.complement),fmt(x.saved),fmt(x.lost),d(x.served)]));
+ el('pool').innerHTML='联合轨迹中，先统计可用候选再限制范围。全部开放时，平均 '+fmt(q.joint_ticks,0)+' 个非空轮中有 '+fmt(q.multi)+' 轮至少两家可选，观察到的单轮上限为 '+q.max_pool+' 家。可见配对按每轮组合数累加。';
+ el('state').innerHTML='固定在全部候选的联合策略队列<strong>'+d(eff(h).same_state)+' 项</strong>只改变可见范围，联合相对逐步的预计匹配优势变化。';
+ el('jobs').innerHTML='全部候选 · 两边都交付的请求<strong>'+fmt(q.earlier)+' 项提前</strong>'+fmt(q.later)+' 项推迟。最终完成数在 '+q.tie+' 组配对中相同，其中 '+q.ties_with_swaps+' 组的完成请求集合不同。';
+ const gates=select('baseline').filter(x=>x.chances===h);
+ el('gate').innerHTML=table(['选择规则','平均交付','比逐步多交付','验证通道秒','执行失败'],[['','逐步',fmt(q.step_served),d(0),fmt(q.step_paid),fmt(q.step_failed)],...['two','gate'].map(k=>{const x=gates.find(y=>y.solver===k);return ['',k==='two'?'仅两家时补查':'单家无效时补查',fmt(x.served),d(x.over_step_served),fmt(x.paid),fmt(x.failed)]}),['on','联合',fmt(q.joint_served),d(q.served),fmt(q.joint_paid),fmt(q.joint_failed)]]);
+}
+function show(){
+ const t=+el('tick').value,rows=[];
+ el('now').innerHTML=String(t);
+ el('stage').innerHTML=['1','3'].map(h=>{
+ const completed=k=>new Set(data.witness.filter(x=>x.chances===h&&x.solver===k&&+x.tick<=t).flatMap(x=>x.ids.split('|')));
+ const a=completed('joint'),b=completed('step'),lead=[...a].filter(v=>!b.has(v));
+ for(const x of data.witness.filter(v=>v.chances===h&&+v.tick===t))rows.push([x.solver==='joint'?'on':'',h+' 次',x.solver==='joint'?'联合':'逐步',x.done,x.ids.split('|').join('、')]);
+ return card(h+' 次机会 · 从第 3827 轮累计',lead.length?'联合领先 '+lead.length+' 项':'已完成集合相同',lead.length?'仅联合已完成 '+lead.join('、'):'双方已完成相同的一批请求');
+ }).join('');
+ el('witness').innerHTML=table(['派发机会','策略','当轮完成','当轮完成的请求编号'],rows);
+}
+for(const k of ['source','policy','restricted','chances'])el(k).onchange=update;
+el('tick').oninput=show;
+update();show();
+</script></body></html>

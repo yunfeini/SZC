@@ -1,0 +1,53 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SZC · 什么时候值得追问第二家？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f6;color:#132f42;font:15px/1.64 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1100px;margin:auto;padding:38px 22px 70px}
+small,.note{color:#476278;font-size:14px}h1{font-size:clamp(24px,3vw,34px);margin:7px 0}h2{font-size:19px;margin:0 0 6px}p{margin:6px 0 14px}
+section{background:white;border:1px solid #dce5ea;padding:19px 22px;border-radius:13px;margin:16px 0}
+.controls{display:flex;flex-wrap:wrap;gap:16px;align-items:center}select{border:1px solid #afc2cc;padding:7px 12px;background:white;color:inherit;border-radius:6px;font:inherit}
+#result{margin-top:16px;padding:13px 16px;background:#e1f4ed;border-left:3px solid #007059;font-size:17px}b,a{color:#007059}
+table{width:100%;text-align:right;border-collapse:collapse;font-size:14px;white-space:nowrap}td,th{padding:9px 10px;border-bottom:1px solid #e1e9ef}th{color:#536778;font-weight:500;background:#f4f7f8}td:first-child,th:first-child{text-align:left}.scroll{overflow:auto}.bar{min-width:110px;width:29%}.bar div{height:12px;background:#4271aa;border-radius:2px}.top .bar div{background:#007059}.top{background:#eff9f4}tr:hover{background:#f3f8fa}
+svg{width:100%;max-width:870px;display:block;margin:auto;font:14px system-ui}svg text{fill:#405567}.legend{display:flex;flex-wrap:wrap;gap:17px;justify-content:center;font-size:14px}.note{margin-top:10px}a{margin-right:14px}footer{margin-top:18px}
+@media(max-width:720px){main{padding:20px 10px}section{padding:12px}.bar{display:none}td,th{padding:8px 6px}}
+</style>
+<main><small>SZC　/　多租户调度　/　两阶段协商</small>
+<h1>试算预算有限时，调度端还要换人吗？</h1>
+<p>128 家同时登记，五项初始菜单，每个请求最多七个可用窗口。每批两条通道，准备期 8 秒。固定 500 批的总预算，比较按时新增的交付数。</p>
+<section><div class="controls">
+<label>队列　<select id="mode"><option value="fresh">新队列</option><option value="omit4">新队列 · 替换慢模板</option><option value="local">原队列</option></select></label>
+<label>匹配　<select id="solver"><option value="joint">联合搜索</option><option value="greedy">逐步贪心</option></select></label>
+<label>总通道秒　<select id="cap"><option>2000</option><option selected>2500</option><option>3000</option><option>3500</option><option>4000</option></select></label></div>
+<div id="result"></div><p class="note" id="scope"></p>
+<div class="scroll"><table id="table"></table></div>
+<div class="note">每批启动前预留 16 通道秒，结束即退还未用额度。剩余不足时沿用原菜单。表中为三轮实测、每轮 100 个队列顺序的均值。“原序”只平均三轮实测。</div></section>
+<section><h2>预算增加后，哪种做法更有利？</h2><div class="legend" id="legend"></div><div id="chart"></div><div class="note">横轴为试算通道秒，纵轴为 500 批新增交付总数。虚线标示选中的预算。点按相同间隔的预算档位绘制。</div></section>
+<section><h2>怎样解读这些策略</h2>
+<p><b>提交侧早停</b>　应用完成 CPU 搜索后，自行停止预计无法按期使用的试算。没有第二次沟通或候补。</p>
+<p><b>CPU 预检后换人</b>　集群等待首轮回复，根据剩余时间和预估可用窗口重新选择。预排候补在首次发问前就确定替换顺序，短名单仅重算初选与候补。</p>
+<p><b>按预算切换</b>　扣除当前批次的最大费用后，若剩余预算不足以让后续批次以历史早停均价运行，当前批次只早停。历史均价来自原队列。</p>
+<p class="note">真实部分为 RTX 4090 分片试算和 CPU 搜索。队列、并发、额度更新及授权由仿真重放，复用 13 个输入。新增交付以原菜单为基准。切换规则为追加分析，未使用独立生产负载验证。</p>
+</section>
+<footer><a href="../README.md">实验报告</a><a href="cap.csv">总预算数据</a><a href="rounds.csv">逐轮实验</a><a href="validation.csv">新队列</a><a href="examples.csv">正反例</a></footer></main>
+<script>
+const rows=@@ROWS@@,el=id=>document.getElementById(id),num=v=>Number(v).toFixed(1);
+const label={direct:'直接试算',stop:'提交侧早停',cpu:'CPU 预检后换人',filter:'只过滤无方案及重复',slice:'首片预检后换人',reserve:'只过滤后用候补',staticcpu:'CPU 预检后用候补',shortlist:'CPU 预检后重算短名单',budget_cpu:'按预算切换 · 换人',budget_staticcpu:'按预算切换 · 候补'};
+function draw(){
+const all=rows.filter(x=>x.mode==el('mode').value&&x.solver==el('solver').value);
+const a=all.filter(x=>x.cap==el('cap').value).sort((x,y)=>y.gain-x.gain);
+const value=p=>+a.find(x=>x.phase==p).gain;
+const diff=value('cpu')-value('stop');
+el('result').innerHTML='和提交侧早停相比，CPU 预检后换人平均<b>'+(diff>=0?'多':'少')+'交付 '+num(Math.abs(diff))+' 个任务</b>。本档最高为 '+label[a[0].phase]+'，新增 '+num(a[0].gain)+' 个。';
+el('scope').innerHTML={local:'原队列复用上一轮规模实验的 500 批。',fresh:'新种子生成的 500 批，共享原来的输入模板和硬件测量。',omit4:'保持请求归属和窗口不变，将模板 4 的每次出现替换为随机其他模板。'}[el('mode').value];
+el('table').innerHTML='<thead><tr><th>策略</th><th class="bar">新增交付</th><th>均值</th><th>原序</th><th>消耗通道秒</th><th>获预算批数</th></tr></thead><tbody>'+a.map((x,i)=>'<tr class="'+(i?'':'top')+'"><td>'+label[x.phase]+'</td><td class="bar"><div style="width:'+100*x.gain/a[0].gain+'%"></div></td><td>'+num(x.gain)+'</td><td>'+num(x.original_gain)+'</td><td>'+num(x.paid)+'</td><td>'+num(x.served)+'</td></tr>').join('')+'</tbody>';
+const series=['direct','stop','cpu','budget_cpu'],colors=['#607386','#bb5516','#3764ad','#007059'],X=c=>65+(c-2000)*.34,Y=g=>268-240*g/700;
+el('legend').innerHTML=series.map((p,i)=>'<span style="color:'+colors[i]+'">● '+label[p]+'</span>').join('');
+let h='<svg viewBox="0 0 810 309" role="img" aria-label="不同预算下的交付对比">';
+for(let j=0;j<=700;j+=100)h+='<path d="M60 '+Y(j)+'H760" stroke="#dde6eb"/><text x="50" text-anchor="end" y="'+(Y(j)+4)+'">'+j+'</text>';
+for(let c=2000;c<=4000;c+=500)h+='<text x="'+X(c)+'" y="294" text-anchor="middle">'+c+'</text>';
+h+='<path d="M'+X(el('cap').value)+' 20V268" stroke="#98abb7" stroke-dasharray="4 4"/>';
+series.forEach((p,i)=>{const r=all.filter(x=>x.phase==p);h+='<polyline fill="none" stroke="'+colors[i]+'" stroke-width="3" points="'+r.map(x=>X(x.cap)+','+Y(x.gain)).join(' ')+'"/>';
+r.forEach(x=>h+='<circle fill="'+colors[i]+'" cx="'+X(x.cap)+'" cy="'+Y(x.gain)+'" r="4"><title>'+label[p]+' '+num(x.gain)+'</title></circle>')});
+el('chart').innerHTML=h+'</svg>';
+}
+for(const id of ['mode','solver','cap'])el(id).onchange=draw;draw();
+</script></html>

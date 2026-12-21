@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SZC | 失约之后，何时值得复测？</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f5f1;color:#19373d;margin:0;font:15px/1.6 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1100px;margin:auto;padding:26px 22px}header,.flex{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}header{font-weight:650;padding:8px 0 14px;border-bottom:1px solid #c3d1cd}a{color:#13605c;text-underline-offset:4px}h1{font-size:clamp(25px,4vw,38px);margin:16px 0 0;letter-spacing:-.03em}
+h2{font-size:19px;margin:0 0 10px}p{margin:5px 0 13px}small,footer,.note{font-size:13px;color:#4d666c}
+section{margin:16px 0;background:white;padding:22px;border-radius:13px;border:1px solid #d5ded9}
+select{font:inherit;background:#fff;color:#19373d;border:1px solid #92aaa7;padding:6px 10px;border-radius:6px;cursor:pointer}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{text-align:right;padding:8px 11px;border-bottom:1px solid #e3e9e6}td:first-child,th:first-child{text-align:left}th{font-size:13px;background:#eef3f1}tr.on{background:#e0f3ec;color:#065e53;font-weight:650}tr.ref{background:#f9f1df}
+.grid{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;margin:14px 0}.panel{padding:16px;background:#eef5f2;border-radius:9px}.panel strong{display:block;font-size:27px;color:#076651}.note{margin:11px 0 0}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.card{background:#f3f6f6;border-radius:8px;padding:15px}.card b{display:block;margin-bottom:8px}.track{margin:8px 0;display:grid;grid-template-columns:3em 1fr 4em;align-items:center;gap:6px;font-size:13px}.track span{position:relative;background:#dbe5e2;display:block;height:12px}.track i{display:block;background:#188675;height:100%}.track u{position:absolute;top:-3px;height:18px;width:2px;background:#16353b}.track em{text-align:right;font-style:normal}#tag{color:#974b20}
+@media(max-width:780px){main{padding:14px 10px}section{padding:14px}.grid,.cards{grid-template-columns:1fr}td,th{padding:6px}.flex{gap:7px}select{max-width:100%}}
+</style>
+<main>
+<header><span>SZC　 /　 多租户函数调度　·　4 × RTX 4090</span><a href="../README.md">设计与结论 ↗</a></header>
+<h1>失约之后，何时值得花时间复测？</h1>
+<p>三条张量收缩路径，四张共享 GPU。固定组不额外施压，动态组在中间阶段加入并发计算和显存写入。下方同时比较交付、实际执行失败和准备成本。</p>
+<section>
+<div class="flex"><select id="scene" aria-label="场景"><option value="pai60">PAI · 60 秒 · 5 窗口</option><option value="hpc600">HPC2N · 600 秒 · 5 窗口</option><option value="pai600">PAI · 600 秒 · 48 窗口</option><option value="hpc3600">HPC2N · 3600 秒 · 24 窗口</option></select>
+<label>新增路径执行时间预算　<select id="cut"><option value="0">100% · 原窗口</option><option value="10">90% · 追加分析</option><option value="20">80% · 追加分析</option><option value="30">70% · 追加分析</option></select></label></div>
+<p id="tag" class="note"></p>
+<div class="grid">
+<div><h2>01　2 × 2 最终交付</h2><div class="scroll" id="matrix"></div></div>
+<div class="panel"><small>动态组的复测增益减去固定组的复测增益</small><strong id="diff"></strong><div id="dist"></div></div>
+</div>
+<p class="note">每格为 4 张卡 × 13 种任务映射的均值。各次回放共享到达轨迹和实测样本，不能当作 52 个独立集群。固定组仍受主机上其他任务影响。</p>
+</section>
+<section>
+<div class="flex"><h2>02　复测是否值得，取决于对照和代价</h2>
+<select id="env" aria-label="负载环境"><option value="dynamic">动态组</option><option value="fixed">固定组</option></select></div>
+<div class="scroll" id="compare"></div><p id="result"></p>
+<p class="note">绿色行和浅黄行用同一套匹配算法挑选恢复机会。直接尝试让真实请求承担失败风险。执行失败消耗窗口，任务仍可在三次派发机会内重试。复测只支付预先登记以外的开销。</p>
+</section>
+<section>
+<div class="flex"><h2>03　三阶段实测耗时</h2><select id="card" aria-label="物理卡"><option value="all">四卡均值</option><option value="0">GPU 0</option><option value="1">GPU 1</option><option value="2">GPU 2</option><option value="3">GPU 3</option></select></div>
+<div id="paths" class="cards"></div>
+<p class="note">条长表示整条路径的独立执行时间，竖线表示对应的最短新增窗口期限。橙色表示当前显示值超时。调度按每张卡的单次记录结算，均值只用于展示。</p>
+</section>
+<footer><a href="samples.csv">实测样本</a>　<a href="factorial.csv">差中差</a>　<a href="effects.csv">配对结果</a>　<a href="cards.csv">分卡结果</a>　<a href="audit.csv">审计摘要</a></footer>
+</main>
+<script>
+const D=__DATA__;
+const el=id=>document.getElementById(id),put=(id,x)=>el(id).innerHTML=x,fmt=x=>(+x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),sig=x=>(x>0?'+':'')+fmt(x);
+function table(head,rows){return '<table><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(([cls,...cells])=>'<tr class="'+cls+'">'+cells.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+function update(){
+ const sc=el('scene').value,c=el('env').value,g=el('card').value;
+ el('cut').disabled=sc!=='pai60';if(el('cut').disabled)el('cut').value='0';
+ const cut=+el('cut').value,match=x=>x.source+x.period===sc&&+x.reserve===cut;
+ const vals=D.summary.filter(match),get=(k,e=c)=>vals.find(x=>x.condition===e&&x.policy===k);
+ const f=D.factorial.find(x=>match(x)&&x.contrast==='active-passive');
+ put('tag',cut?'追加敏感性分析，仅将三个新增方案的执行时间预算缩短 '+cut+'%。沿用原始登记与准备时间。':sc==='pai60'?'主实验，按原登记窗口结算。':'此场景只有原窗口。期限敏感性实验使用 PAI 60 秒场景。');
+ put('matrix',table(['环境','失约后撤销','主动复测','差值'],['fixed','dynamic'].map(k=>[k===c?'on':'',k==='fixed'?'固定':'动态',fmt(get('passive',k).served),fmt(get('active',k).served),sig(f[k])])));
+ put('diff',sig(f.interaction)+' 个请求');put('dist','按 GPU 0 至 3 分别为 '+[0,1,2,3].map(i=>sig(f['gpu'+i])).join('、')+'。');
+ const labels={frozen:'不撤销',passive:'只撤销',timer:'到期自动恢复',observe:'利用正常执行结果',demand:'直接尝试真实请求',active:'主动复测 · 联合选择',step:'主动复测 · 逐步选择',hybrid:'执行反馈 + 复测'};
+ put('compare',table(['恢复策略','交付','执行失败','复测次数','准备通道秒','恢复窗口类别次数'],Object.entries(labels).map(([k,n])=>[k==='active'?'on':k==='demand'?'ref':'',n,...['served','failed','tests','paid','reopened'].map(v=>fmt(get(k)[v]))])));
+ const a=get('active'),b=get('demand');put('result','主动复测相对直接尝试，交付变化 <b>'+sig(a.served-b.served)+'</b>，执行失败变化 <b>'+sig(a.failed-b.failed)+'</b>，额外花费 <b>'+fmt(a.paid)+'</b> 通道秒。');
+ put('paths',[['2','53 比特电路',4],['6','Circuits 14',2],['11','MaxCut 25',2]].map(([i,n,budget])=>{
+ const subset=D.latency.filter(x=>x.task===i&&(g==='all'||x.gpu===g)),limit=budget*(1-cut/100);
+ const vs=['before','middle','after'].map(k=>subset.reduce((s,x)=>s+Number(x[c+'_'+k]),0)/subset.length),max=Math.max(...vs,limit)*1.1;
+ return '<div class="card"><b>'+n+' · '+fmt(limit)+' s</b>'+vs.map((v,j)=>'<div class="track">'+['前段','中段','后段'][j]+'<span><i style="width:'+100*v/max+'%;background:'+(v>limit?'#bc662d':'#188675')+'"></i><u style="left:'+100*limit/max+'%"></u></span><em>'+v.toFixed(3)+'</em></div>').join('')+'</div>'
+ }).join(''));
+}
+for(const k of ['scene','env','cut','card'])el(k).onchange=update;update();
+</script></html>
